@@ -1,0 +1,88 @@
+# REALITY OS
+
+**Intelligence That Works in the Real World.**
+
+Open-source [Agent Skills](https://agentskills.io) for real-life problems: scams, money, travel, work, research and more. Every skill follows one method and labels what it actually knows.
+
+> **Status: early development (Stage 3a).** One pilot skill exists. The full set of 15 skills, the installer and the compatibility matrix are not done yet. See the [roadmap](docs/research/phase-1-2-report.md#10-realistic-roadmap).
+
+## Why it's different
+
+Most skill collections tell an agent *what to say*. REALITY OS skills make the agent **prove what it says**:
+
+| Every skill must… | Enforced by |
+|---|---|
+| Follow six steps: **Understand → Investigate → Reason → Plan → Execute → Verify** | Required sections (CI) |
+| Label claims as `VERIFIED` (with source and date), `ASSUMPTION`, `ESTIMATE` or `UNKNOWN` | [The protocol](framework/reality-protocol.md), shipped inside each skill |
+| Never invent sources, prices, laws or completed actions | The protocol + eval cases |
+| Define edge cases, failure handling and safety boundaries | Required sections (CI) |
+| Ship test cases, including adversarial and safety ones | `evals/evals.json` gate (CI) |
+| Contain no secrets, hidden characters, injection phrases or unsafe scripts | Security gates (CI) |
+
+## Skills
+
+| Skill | Domain | Risk | Status |
+|---|---|---|---|
+| [`scam-check`](skills/scam-check/SKILL.md) | Digital literacy | high | Pilot: passes automated gates; behavioral evals not yet run |
+
+The 14 planned skills are listed in the [report](docs/research/phase-1-2-report.md#5-proposed-initial-15-skills).
+
+## Try it now (manual install)
+
+A skill is just a folder. Copy it to the folder your agent reads:
+
+```bash
+cp -R skills/scam-check ~/.claude/skills/
+```
+
+The paths below come from vendor docs or third-party docs, as marked. They are **not yet tested by us**; Phase 7 will test each one.
+
+| Agent | Project folder | User folder | Source |
+|---|---|---|---|
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` | Anthropic docs |
+| OpenAI Codex | `.agents/skills/` | `~/.agents/skills/` | [Codex docs](https://learn.chatgpt.com/docs/build-skills.md) |
+| Cursor | `.cursor/skills/` | `~/.cursor/skills/` | third-party |
+| GitHub Copilot | `.github/skills/` | `~/.copilot/skills/` | third-party |
+| Gemini CLI | `.gemini/skills/` | `~/.gemini/skills/` | third-party |
+
+## Skills Intelligence Network (prototype)
+
+REALITY OS also discovers third-party skills on GitHub, analyzes them **without trusting or running them**, maps their relationships, and composes them into versioned workflows. Original files are never copied; composites only reference them. See the [architecture](docs/intel/architecture.md).
+
+```bash
+python3 -m intel run --query "topic:agent-skills" --max-repos 5
+```
+
+```bash
+python3 -m intel compose "I want to start a small bakery business"
+```
+
+`run` writes `index/skills.json` (metadata + analysis), `index/graph.json` (duplicate, complementary, workflow, depends and conflict edges) and `site/directory.html` (a searchable static directory). Set `GITHUB_TOKEN` for higher rate limits (optional). Categories, quality scores and conflicts are **heuristics**, and the directory labels them that way.
+
+## Develop and validate
+
+Requires Python 3.9+ and nothing else.
+
+```bash
+python3 tools/sync_framework.py
+```
+
+```bash
+python3 tools/validate.py
+```
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+To start a new skill, copy [`templates/skill/`](templates/skill/SKILL.md) and follow the comment at the top.
+
+## Documents
+
+- [Research, competitive analysis & architecture](docs/research/phase-1-2-report.md)
+- [Architecture decisions](docs/adr/decisions.md)
+- [Reality Verification Protocol](framework/reality-protocol.md)
+
+## License
+
+[MIT](LICENSE)
