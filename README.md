@@ -37,6 +37,20 @@ python3 -m intel export https://github.com/anthropics/skills/tree/main/skills/pd
 
 This writes a ZIP of the exact inspected files, plus its Trust Report, for you to **upload manually**. Blocked skills, and skills with files that could not be scanned, are never exported. See [docs/EXPORT.md](docs/EXPORT.md).
 
+### Install for Claude Code
+
+```bash
+python3 -m intel install https://github.com/anthropics/skills/tree/main/skills/pdf --scope user
+```
+
+- `--scope user` installs into `~/.claude/skills/<name>/`; `--scope project` into `<project>/.claude/skills/<name>/`.
+- Before anything is written, you see the destination, which other agents read that folder, and what the skill can do. You then **type the skill name** to confirm.
+- Files are **copied, never linked**, and verified after writing. An existing skill folder is never replaced, and nothing is installed through a symlinked folder.
+- Tool permissions the skill asks for (`allowed-tools`) must be approved by repeating them with `--approve-tools`.
+- The same rules as `export` apply: no `BLOCKED` skills, `NEEDS_REVIEW` only with `--accept-review`, no unscanned files.
+
+Nothing is executed by REALITY OS. Claude Code (and the other agents listed) may run a skill's scripts with their own permissions.
+
 ## Why it's different
 
 Most skill collections tell an agent *what to say*. REALITY OS skills make the agent **prove what it says**:
