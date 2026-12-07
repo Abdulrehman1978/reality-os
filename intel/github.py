@@ -59,6 +59,8 @@ class RawSkill:
     warnings: list = field(default_factory=list)
     commit: str = ""  # the one commit SHA every file of this skill was read from
     listing: dict = field(default_factory=dict)  # every file in the skill (rel path -> git blob SHA, size)
+    excluded: list = field(default_factory=list)  # operating-system files left out on purpose (local only)
+    extra_findings: list = field(default_factory=list)  # findings from reading the files (e.g. symlinks)
 
     @property
     def id(self) -> str:

@@ -325,6 +325,10 @@ def analyze(raw, now: datetime | None = None) -> dict:
                                                 fields.get("license") if isinstance(fields.get("license"), str) else None)
     maint = maintenance(raw.repo_meta.get("pushed_at"), raw.repo_meta.get("archived", False), now)
     risk, findings = security_scan(raw.skill_md, raw.texts, fields)
+    extra = list(getattr(raw, "extra_findings", []) or [])  # e.g. symlinks found while reading files
+    if extra:
+        findings = findings + extra
+        risk = max((f["risk"] for f in findings), key=RISK_ORDER.index, default="low")
     unscanned = dict(getattr(raw, "unscanned", {}) or {})
     coverage = {"scanned": 1 + len(raw.texts), "unscanned": unscanned, "complete": not unscanned}
     result = verdict(risk, coverage["complete"])

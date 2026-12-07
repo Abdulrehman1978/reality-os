@@ -19,7 +19,7 @@ import re
 import urllib.parse
 from datetime import datetime, timezone
 
-from . import analyze
+from . import analyze, local
 from .github import GitHubClient
 
 SCHEMA = "reality-os/trust-report/v0"
@@ -93,7 +93,14 @@ def inspect(target: str, client: GitHubClient | None = None, now: datetime | Non
 
 
 def fetch_skill(target: str, client: GitHubClient | None = None):
-    """Fetch exactly one skill (a RawSkill) at one commit, from a link or OWNER/REPO."""
+    """Exactly one skill (a RawSkill): from a local folder (no network), or from a GitHub
+    link or OWNER/REPO at one commit. A local folder wins when both could match;
+    use a full https://github.com/ link to force GitHub."""
+    if local.looks_local(target):
+        try:
+            return local.read_skill(target)
+        except local.LocalSkillError as exc:
+            raise InspectError(str(exc)) from None
     client = client or GitHubClient()
     full, ref, path = parse_target(target)
     repo = client.repo(full)
@@ -135,8 +142,11 @@ def build_report(raw, now: datetime | None = None) -> dict:
     return {
         "schema": SCHEMA,
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": {"repo": raw.repo, "path": raw.path, "ref": raw.branch, "commit": raw.commit,
-                   "url": raw.pinned_url},
+        "source": ({"local_path": raw.path, "repo": None, "path": raw.path, "ref": None, "commit": None,
+                    "url": None} if raw.source == "local" else
+                   {"repo": raw.repo, "path": raw.path, "ref": raw.branch, "commit": raw.commit,
+                    "url": raw.pinned_url}),
+        "excluded": list(getattr(raw, "excluded", []) or []),
         "skill": {"name": rec["name"], "description": rec["description"]},
         "license": {"repository": raw.repo_meta.get("license"),
                     "skill_field": fields.get("license") if isinstance(fields.get("license"), str) else None,
@@ -159,12 +169,15 @@ def render_text(report: dict) -> str:
     out = [f"Trust Report: {report['skill']['name']}",
            f"  {report['note']}",
            "",
-           "SOURCE",
-           f"  repository  {src['repo']}",
-           f"  folder      {src['path'] or '(root)'}",
-           f"  commit      {src['commit']}  (requested: {src['ref']})",
-           f"  link        {src['url']}",
-           "",
+           "SOURCE"]
+    if src.get("local_path"):
+        out += [f"  local folder  {src['local_path']}  (read from disk, no network)"]
+    else:
+        out += [f"  repository  {src['repo']}",
+                f"  folder      {src['path'] or '(root)'}",
+                f"  commit      {src['commit']}  (requested: {src['ref']})",
+                f"  link        {src['url']}"]
+    out += ["",
            "LICENSE",
            f"  repository  {lic['repository'] or 'none found'}",
            f"  SKILL.md    {lic['skill_field'] or 'not declared'}",
@@ -176,6 +189,8 @@ def render_text(report: dict) -> str:
         mark = "scanned " if f["scanned"] else "NOT SCANNED"
         extra = "" if f["scanned"] else f"  ({f['reason']})"
         out.append(f"  {mark:<11} {f['path']}  {f['size']} B  sha256:{(f['sha256'] or '-')[:12]}{extra}")
+    for e in report.get("excluded", []):
+        out.append(f"  excluded    {e}  (operating-system file, not part of the skill)")
     out += ["", "WHAT IT CAN MAKE AN AGENT DO"]
     scripts = caps["scripts"]
     out.append(f"  scripts                 {len(scripts) or 'none'}"

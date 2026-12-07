@@ -88,7 +88,7 @@ def export(target: str, out_dir: Path, client=None, accept_review: bool = False,
     report = inspector.build_report(raw, now)
     name, files = plan(raw, report, accept_review)
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"{name}-{raw.commit[:12]}"
+    stem = f"{name}-{raw.commit[:12] if raw.commit else 'local'}"
     zip_path, report_path = out_dir / f"{stem}.zip", out_dir / f"{stem}.trust-report.json"
     for p in (zip_path, report_path):
         if p.exists():

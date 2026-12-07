@@ -25,6 +25,12 @@ The **Trust Report** shows:
 - which agents would load it from each install folder;
 - a verdict: `NO_KNOWN_ISSUES`, `NEEDS_REVIEW` or `BLOCKED`.
 
+It also works on a **folder on your computer**, with no network. Symlinks and special files are flagged and never followed, and operating-system files (`.DS_Store`, `._*`, `.git/`) are listed as excluded:
+
+```bash
+python3 -m intel inspect ~/.claude/skills/some-skill
+```
+
 Add `--json` for machine-readable output. The exit code is 0, 1 or 2 for the three verdicts (3 on error), so you can use it in scripts and CI. Nothing is installed and nothing is executed.
 
 > **Static inspection only. Not proof of safety.** Always read a skill before you install it.

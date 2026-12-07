@@ -127,7 +127,8 @@ def cmd_export(args, client=None) -> int:
 
 def _print_install_summary(s: dict) -> None:
     caps = s["capabilities"]
-    print(f"About to install {s['name']} (commit {s['commit'][:12]}, verdict {s['verdict']})")
+    origin = f"commit {s['commit'][:12]}" if s["commit"] else "local folder"
+    print(f"About to install {s['name']} ({origin}, verdict {s['verdict']})")
     print(f"  into:   {s['destination']}")
     print(f"  {s['files']} files, copied (not linked). Nothing will be executed by REALITY OS.")
     print(f"  This folder is also read by: {', '.join(s['reach'])}")
