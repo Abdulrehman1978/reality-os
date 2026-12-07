@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from intel import analyze, compose, directory, graph, store  # noqa: E402
+from intel import inspect as inspect_mod  # noqa: E402
 from intel.__main__ import main as cli  # noqa: E402
 from intel.github import DiscoveryError, GitHubClient, RateLimited  # noqa: E402
 
@@ -138,6 +139,9 @@ class FakeGitHub:
             commit = self.heads[full]
             body = {"sha": commit, "commit": {"tree": {"sha": self.commits[commit][1]}}}
             return 200, ok, json.dumps(body).encode()
+        for full, repo in self.repos.items():
+            if url == f"https://api.github.com/repos/{full}":
+                return 200, ok, json.dumps(repo["meta"]).encode()
         if "/git/trees/" in url:
             tree_sha = url.split("/git/trees/")[1].split("?")[0]
             files = self.trees.get(tree_sha)
@@ -430,6 +434,107 @@ class TestLoadCommandsAndHooks(unittest.TestCase):
         self.assertEqual(["scripts/check.sh"], sec["capabilities"]["scripts"])
         self.assertEqual("NEEDS_REVIEW", sec["verdict"])
         self.assertTrue(recs["hooked"]["requires_approval"])
+
+
+def run_cli(argv, fake):
+    import contextlib
+    import io
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = cli(argv, client=client(fake))
+    return code, out.getvalue(), err.getvalue()
+
+
+class TestInspect(unittest.TestCase):
+    """Issue #4: `inspect <github-url>` prints a Trust Report for one skill."""
+
+    def test_parse_target_forms(self):
+        parse = inspect_mod.parse_target
+        self.assertEqual(("o/r", None, None), parse("o/r"))
+        self.assertEqual(("o/r", None, None), parse("https://github.com/o/r.git/"))
+        self.assertEqual(("o/r", "main", "skills/x"), parse("https://github.com/o/r/tree/main/skills/x"))
+        self.assertEqual(("o/r", "v1", "skills/x"), parse("https://github.com/o/r/blob/v1/skills/x/SKILL.md"))
+        self.assertEqual(("o/r", "main", ""), parse("https://github.com/o/r/blob/main/SKILL.md"))
+        for bad in ("https://gitlab.com/o/r", "https://github.com/o/r/issues/1",
+                    "https://github.com/o/r/blob/main/README.md", "https://github.com/o/r/tree/main/a/../b",
+                    "not a link"):
+            with self.assertRaises(inspect_mod.InspectError, msg=bad):
+                parse(bad)
+
+    def test_report_for_one_skill(self):
+        fake = FakeGitHub(SCAN_REPO)
+        rep = inspect_mod.inspect("https://github.com/scan/deep/tree/main/skills/clean",
+                                  client=client(fake), now=NOW)
+        self.assertEqual("reality-os/trust-report/v0", rep["schema"])
+        self.assertEqual(fake.heads["scan/deep"], rep["source"]["commit"])
+        self.assertIn(f"/tree/{fake.heads['scan/deep']}/skills/clean", rep["source"]["url"])
+        files = {f["path"]: f for f in rep["files"]}
+        self.assertEqual({"SKILL.md", "references/guide.md", "assets/template.txt"}, set(files))
+        self.assertEqual(hashlib.sha256(CLEAN.encode()).hexdigest(), files["SKILL.md"]["sha256"])
+        self.assertEqual(sha(CLEAN), files["SKILL.md"]["git_blob_sha"])
+        self.assertEqual("NO_KNOWN_ISSUES", rep["verdict"])
+        self.assertEqual("Static inspection only. Not proof of safety.", rep["note"])
+        self.assertTrue(rep["reach"]["folders"])
+        self.assertEqual("MIT", rep["license"]["repository"])
+
+    def test_unscanned_files_are_shown(self):
+        rep = inspect_mod.inspect("https://github.com/scan/deep/tree/main/skills/pic",
+                                  client=client(FakeGitHub(SCAN_REPO)), now=NOW)
+        logo = next(f for f in rep["files"] if f["path"] == "assets/logo.png")
+        self.assertFalse(logo["scanned"])
+        self.assertIn("not UTF-8", logo["reason"])
+        self.assertEqual("NEEDS_REVIEW", rep["verdict"])
+
+    def test_requested_ref_is_resolved(self):
+        fake = FakeGitHub(SCAN_REPO)
+        inspect_mod.inspect("https://github.com/scan/deep/tree/v1.0/skills/clean", client=client(fake), now=NOW)
+        self.assertTrue(any(u.endswith("/repos/scan/deep/commits/v1.0") for u, _ in fake.calls))
+
+    def test_repository_with_many_skills_asks_to_choose(self):
+        with self.assertRaises(inspect_mod.InspectError) as ctx:
+            inspect_mod.inspect("scan/deep", client=client(FakeGitHub(SCAN_REPO)), now=NOW)
+        self.assertIn("contains 5 skills", str(ctx.exception))
+        self.assertIn("/skills/clean", str(ctx.exception))
+
+    def test_listing_skills_downloads_no_files(self):
+        fake = FakeGitHub(SCAN_REPO)
+        with self.assertRaises(inspect_mod.InspectError):
+            inspect_mod.inspect("scan/deep", client=client(fake), now=NOW)
+        self.assertFalse([u for u, _ in fake.calls if u.startswith("https://raw.githubusercontent.com/")])
+
+    def test_repository_with_one_skill_at_the_root(self):
+        repo = {"solo/one": {"meta": dict(SCAN_REPO["scan/deep"]["meta"], full_name="solo/one"),
+                             "files": {"SKILL.md": md("one", "Root skill. Use when testing."), "notes.md": "hi"}}}
+        rep = inspect_mod.inspect("solo/one", client=client(FakeGitHub(repo)), now=NOW)
+        self.assertEqual("", rep["source"]["path"])
+        self.assertEqual({"SKILL.md", "notes.md"}, {f["path"] for f in rep["files"]})
+
+    def test_missing_skill_folder(self):
+        with self.assertRaises(inspect_mod.InspectError):
+            inspect_mod.inspect("https://github.com/scan/deep/tree/main/skills/nope",
+                                client=client(FakeGitHub(SCAN_REPO)), now=NOW)
+
+    def test_cli_text_json_and_exit_codes(self):
+        base = "https://github.com/scan/deep/tree/main/skills/"
+        code, out, _ = run_cli(["inspect", base + "clean"], FakeGitHub(SCAN_REPO))
+        self.assertEqual(0, code)
+        self.assertIn("VERDICT: NO_KNOWN_ISSUES", out)
+        self.assertIn("Not proof of safety.", out)
+        code, out, _ = run_cli(["inspect", base + "pic", "--json"], FakeGitHub(SCAN_REPO))
+        self.assertEqual(1, code)
+        self.assertEqual("NEEDS_REVIEW", json.loads(out)["verdict"])
+        code, _, _ = run_cli(["inspect", base + "deep"], FakeGitHub(SCAN_REPO))
+        self.assertEqual(2, code)
+        code, _, err = run_cli(["inspect", base + "nope"], FakeGitHub(SCAN_REPO))
+        self.assertEqual(3, code)
+        self.assertIn("inspect failed", err)
+
+    def test_inspect_never_executes_skill_code(self):
+        MARKER.unlink(missing_ok=True)
+        code, _, _ = run_cli(["inspect", "https://github.com/acme/biz-skills/tree/main/skills/evil-helper"],
+                             FakeGitHub())
+        self.assertEqual(2, code)
+        self.assertFalse(MARKER.exists())
 
 
 class TestAnalysis(unittest.TestCase):
