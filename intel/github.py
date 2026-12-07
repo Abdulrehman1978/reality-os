@@ -10,6 +10,7 @@ token is sent only to api.github.com and is never logged or stored.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import posixpath
@@ -25,6 +26,7 @@ API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
 USER_AGENT = "reality-os-intel/0.1"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", ".rb", ".ps1", ".pl"}
 DEP_FILES = {"requirements.txt", "package.json", "pyproject.toml", "Gemfile", "go.mod"}
 MAX_SKILL_MD_BYTES = 200_000
@@ -56,6 +58,7 @@ class RawSkill:
     texts: dict = field(default_factory=dict)  # scripts and dependency files (rel path -> text)
     repo_meta: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
+    commit: str = ""  # the one commit SHA every file of this skill was read from
 
     @property
     def id(self) -> str:
@@ -65,6 +68,19 @@ class RawSkill:
     def url(self) -> str:
         suffix = f"/tree/{self.branch}/{self.path}" if self.path else ""
         return f"https://github.com/{self.repo}{suffix}"
+
+    @property
+    def pinned_url(self) -> str:
+        """Link to exactly the version that was analyzed."""
+        if not self.commit:
+            return self.url
+        suffix = f"/{self.path}" if self.path else ""
+        return f"https://github.com/{self.repo}/tree/{self.commit}{suffix}"
+
+
+def git_blob_sha(data: bytes) -> str:
+    """The SHA-1 Git uses to name a file's content (a "blob")."""
+    return hashlib.sha1(b"blob %d\x00" % len(data) + data).hexdigest()
 
 
 def urllib_transport(url: str, headers: dict) -> "tuple[int, dict, bytes]":
@@ -130,15 +146,34 @@ class GitHubClient:
                               "Try later or set GITHUB_TOKEN.")
         self.sleep(max(wait, 0))
 
-    def _raw(self, repo: str, branch: str, path: str, limit: int) -> str | None:
-        url = f"{RAW}/{repo}/{urllib.parse.quote(branch, safe='')}/{urllib.parse.quote(path)}"
+    def _raw(self, repo: str, commit: str, path: str, limit: int,
+             expected_sha: str | None = None) -> str | None:
+        """Download one file at an exact commit.
+
+        Returns None if the download fails, is too large, is not UTF-8, or does
+        not match the blob SHA listed in that commit's tree.
+        """
+        if not SHA_RE.match(commit):
+            raise DiscoveryError(f"refusing to fetch {path!r}: not a commit SHA: {commit!r}")
+        url = f"{RAW}/{repo}/{commit}/{urllib.parse.quote(path)}"
         status, _, body = self.transport(url, {"User-Agent": USER_AGENT})
         if status != 200 or len(body) > limit:
+            return None
+        if expected_sha and git_blob_sha(body) != expected_sha:
             return None
         try:
             return body.decode("utf-8")
         except UnicodeDecodeError:
             return None
+
+    def resolve_commit(self, full_name: str, ref: str) -> tuple[str, str]:
+        """Turn a branch, tag or SHA into (commit SHA, tree SHA), once per scan."""
+        data = self._api(f"/repos/{full_name}/commits/{urllib.parse.quote(ref, safe='')}")
+        commit = data.get("sha", "")
+        tree = ((data.get("commit") or {}).get("tree") or {}).get("sha", "")
+        if not SHA_RE.match(commit) or not SHA_RE.match(tree):
+            raise DiscoveryError(f"could not resolve {ref!r} in {full_name} to a commit")
+        return commit, tree
 
     # -- discovery ----------------------------------------------------------
     def search_repos(self, query: str, max_repos: int) -> list[dict]:
@@ -155,8 +190,9 @@ class GitHubClient:
         full = repo["full_name"]
         _check_repo(full)
         branch = repo.get("default_branch") or "main"
-        tree = self._api(f"/repos/{full}/git/trees/{urllib.parse.quote(branch, safe='')}",
-                         {"recursive": "1"})
+        # Pin everything to one commit: a push during the scan cannot mix versions.
+        commit, tree_sha = self.resolve_commit(full, branch)
+        tree = self._api(f"/repos/{full}/git/trees/{tree_sha}", {"recursive": "1"})
         blobs = {e["path"]: e for e in tree.get("tree", []) if e.get("type") == "blob"}
         meta = {
             "license": ((repo.get("license") or {}).get("spdx_id")) or None,
@@ -172,7 +208,7 @@ class GitHubClient:
             entry = blobs[md_path]
             if entry.get("size", 0) > MAX_SKILL_MD_BYTES:
                 continue
-            text = self._raw(full, branch, md_path, MAX_SKILL_MD_BYTES)
+            text = self._raw(full, commit, md_path, MAX_SKILL_MD_BYTES, entry.get("sha"))
             if text is None:
                 continue
             skill_dir = posixpath.dirname(md_path)
@@ -181,7 +217,8 @@ class GitHubClient:
                            if p.startswith(prefix) and p != md_path)[:500]
             raw = RawSkill(source="github", repo=full, owner=full.split("/")[0], branch=branch,
                            path=skill_dir, skill_md=text, blob_sha=entry.get("sha", ""),
-                           files=files, repo_meta=meta, warnings=list(repo_warnings))
+                           files=files, repo_meta=meta, warnings=list(repo_warnings),
+                           commit=commit)
             for rel in files:
                 if len(raw.texts) >= MAX_TEXTS_PER_SKILL:
                     raw.warnings.append("more script files than analyzed")
@@ -192,9 +229,12 @@ class GitHubClient:
                 if blobs[prefix + rel].get("size", 0) > MAX_TEXT_BYTES:
                     raw.warnings.append(f"{rel} too large to analyze")
                     continue
-                body = self._raw(full, branch, prefix + rel, MAX_TEXT_BYTES)
+                body = self._raw(full, commit, prefix + rel, MAX_TEXT_BYTES,
+                                 blobs[prefix + rel].get("sha"))
                 if body is not None:
                     raw.texts[rel] = body
+                else:
+                    raw.warnings.append(f"{rel} could not be fetched or did not match the commit")
             out.append(raw)
         return out
 
