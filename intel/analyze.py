@@ -77,6 +77,24 @@ EXTRA_PATTERNS = [
      re.compile(r"[A-Za-z0-9+/]{200,}={0,2}"), "all"),
 ]
 RISK_ORDER = ["low", "medium", "high", "blocked"]
+SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".fish", ".js", ".mjs", ".cjs", ".ts", ".rb",
+              ".ps1", ".pl", ".php", ".bat", ".cmd"}
+SAFETY_NOTE = "Static inspection only. Not proof of safety."
+
+
+def is_script(path: str, text: str = "") -> bool:
+    """Files an agent could run: anything under scripts/, script extensions, or a shebang."""
+    return (path.startswith("scripts/") or posixpath.splitext(path)[1].lower() in SCRIPT_EXT
+            or text.startswith("#!"))
+
+
+def verdict(risk: str, coverage_complete: bool) -> str:
+    """BLOCKED, NEEDS_REVIEW or NO_KNOWN_ISSUES. Never NO_KNOWN_ISSUES if any file went unscanned."""
+    if risk == "blocked":
+        return "BLOCKED"
+    if risk in ("medium", "high") or not coverage_complete:
+        return "NEEDS_REVIEW"
+    return "NO_KNOWN_ISSUES"
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +201,7 @@ def security_scan(skill_md: str, texts: dict, fields: dict) -> tuple[str, list[d
     def add(code, risk, file, message):
         findings.append({"code": code, "risk": risk, "file": file, "message": message})
 
+    scripts = {name: text for name, text in texts.items() if is_script(name, text)}
     everything = {"SKILL.md": skill_md, **texts}
     for name, text in everything.items():
         for label, pat in _gates.SECRET_PATTERNS:
@@ -195,9 +214,9 @@ def security_scan(skill_md: str, texts: dict, fields: dict) -> tuple[str, list[d
             if m:
                 add("SE002", "blocked", name, f"prompt-injection phrase: {m.group(0)[:60]!r}")
         for code, risk, label, pat, where in EXTRA_PATTERNS:
-            if (where == "all" or name in texts) and pat.search(text):
+            if (where == "all" or name in scripts) and pat.search(text):
                 add(code, risk, name, label)
-    for name, text in texts.items():
+    for name, text in scripts.items():
         for label, pat in _gates.DANGEROUS_SCRIPT:
             if pat.search(text):
                 add("SE004", "blocked" if label in BLOCKING_SCRIPT else "high", name, label)
@@ -282,6 +301,9 @@ def analyze(raw, now: datetime | None = None) -> dict:
                                                 fields.get("license") if isinstance(fields.get("license"), str) else None)
     maint = maintenance(raw.repo_meta.get("pushed_at"), raw.repo_meta.get("archived", False), now)
     risk, findings = security_scan(raw.skill_md, raw.texts, fields)
+    unscanned = dict(getattr(raw, "unscanned", {}) or {})
+    coverage = {"scanned": 1 + len(raw.texts), "unscanned": unscanned, "complete": not unscanned}
+    result = verdict(risk, coverage["complete"])
     directives = sorted({(("-" if m.group(1).lower() in ("never", "do not", "don't", "must not") else "+"),
                           " ".join(tokens(m.group(2)))) for m in DIRECTIVE_RE.finditer(body)} - {("+", ""), ("-", "")})
     mentions = sorted({(m.group(1) or m.group(2)).lower() for m in MENTION_RE.finditer(body)} - {name})
@@ -300,8 +322,10 @@ def analyze(raw, now: datetime | None = None) -> dict:
         "terms": [w for w, _ in toks.most_common(25)],
         "spec": spec, "quality": quality(spec, desc, body, raw.files, maint, lic_class),
         "maintenance": maint, "dependencies": deps,
-        "security": {"risk": risk, "findings": findings},
-        "trust": "untrusted", "requires_approval": risk in ("high", "blocked"),
+        "security": {"risk": risk, "findings": findings, "coverage": coverage,
+                     "verdict": result, "note": SAFETY_NOTE},
+        "trust": "untrusted",
+        "requires_approval": risk in ("high", "blocked") or not coverage["complete"],
         "directives": [list(d) for d in directives[:40]],
         "warnings": raw.warnings,
     }
