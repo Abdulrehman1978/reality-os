@@ -68,7 +68,12 @@ EXTRA_PATTERNS = [
                 r"\brequests\.|urllib\.request|http\.client|\bfetch\(|\baxios\b|\bcurl\s|\bwget\s|\bsocket\.)"),
      "scripts"),
     ("SE011", "high", "reads credential files",
-     re.compile(r"(\.ssh/|\.aws/credentials|\.netrc|\.env\b|keychain|id_rsa|\.npmrc|\.pypirc)"),
+     # ".env" files (".env", "~/.env", "config/.env", "secrets.env") but not environment
+     # variables in code (process.env, context.env, dependencies.env, process.env.HOME).
+     re.compile(r"(\.ssh/|\.aws/credentials|\.netrc|keychain|id_rsa|\.npmrc|\.pypirc|"
+                r"(?<![\w$])\.env\b|"
+                r"(?<=[/\"'`\s])(?!(?:process|context|ctx|options|opts|this|self|dependencies|deps|meta)"
+                r"\.env\b)[\w-]+\.env\b(?![\w(.\[]))"),
      "scripts"),
     ("SE012", "high", "asks to bypass agent permissions or sandbox",
      re.compile(r"(dangerously-skip-permissions|bypassPermissions|--yolo|disable (the )?sandbox|"
@@ -81,7 +86,9 @@ SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".fish", ".js", ".mjs", ".cjs", ".t
               ".ps1", ".pl", ".php", ".bat", ".cmd"}
 SAFETY_NOTE = "Static inspection only. Not proof of safety."
 # Claude Code runs !`command` lines in a skill before the model sees the content.
-LOAD_COMMAND_RE = re.compile(r"!`([^`\n]+)`")
+# The "!" must start the token: `!` inside a code span (Dart's `!`) or after a word
+# (Rust's `assert_eq!`) is code being discussed, not a command.
+LOAD_COMMAND_RE = re.compile(r"(?<![`\w])!`([^`\n]+)`")
 
 
 def capabilities(skill_md: str, texts: dict, fields: dict) -> dict:
