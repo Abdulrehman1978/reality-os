@@ -1,0 +1,188 @@
+MAJOR ARCHITECTURAL REQUIREMENT
+AUTONOMOUS PERSONAL EVOLUTION ENGINE
+Every User Gets an Independently Evolving REALITY OS
+This is a fundamental product requirement.
+REALITY OS must not only evolve as a global open-source project.
+Every individual installation must be capable of learning from its own user's work patterns, recurring tasks, explicitly provided interests, feedback, and locally observed performance.
+Each user's REALITY OS must evolve independently according to that user's needs.
+The system must remain completely free to operate.
+1. PERSONAL EVOLUTION
+Build an autonomous local learning engine that observes permitted usage patterns and identifies opportunities for improvement.
+It should identify:
+
+* Repeated tasks.
+* Frequently used skills.
+* Repeated workflows.
+* Common user preferences.
+* Recurring errors.
+* Inefficient workflows.
+* Missing capabilities.
+* Skills that require improvement.
+* Opportunities to reduce unnecessary token consumption.
+
+Do not assume that a single interaction represents a permanent preference.
+Use explicit user feedback and repeated evidence when identifying stable patterns.
+2. AUTONOMOUS PERSONAL SKILL DEVELOPMENT
+The system should independently:
+
+1. Identify recurring user needs.
+2. Discover relevant global skills.
+3. Analyze existing personal skills.
+4. Identify functional gaps.
+5. Propose improvements.
+6. Create experimental local skill versions.
+7. Test them against original versions.
+8. Compare performance and efficiency.
+9. Promote successful improvements through defined approval rules.
+10. Maintain version history and rollback capability.
+
+The system should also be capable of creating entirely new personal skills when no suitable external skill exists.
+Preserve third-party authorship and licensing.
+Never present derivative work as original third-party content.
+3. INDEPENDENT PERSONAL EVOLUTION
+Each user must have an isolated personal evolution environment.
+Store locally:
+
+* Personal preferences.
+* User-approved interests.
+* Usage patterns.
+* Personal skill versions.
+* Improvement proposals.
+* Evaluation history.
+* Local workflow optimizations.
+
+User A's private learning data must never be visible to User B.
+Do not transmit personal usage histories to a central server.
+Do not use private user data to train global models.
+4. GLOBAL AND PERSONAL INTELLIGENCE
+Maintain two separate intelligence layers.
+GLOBAL INTELLIGENCE:
+
+* Public open-source skills.
+* Public documentation.
+* Shared evaluation frameworks.
+* Public improvements.
+* Community contributions.
+
+PERSONAL INTELLIGENCE:
+
+* Local user preferences.
+* Individual usage patterns.
+* Personal workflows.
+* Custom skill improvements.
+* Private learning history.
+
+Allow users to voluntarily contribute generalized improvements to the global ecosystem.
+Before sharing, remove personal data, inspect licensing, and perform security validation.
+Sharing must always be optional.
+5. CONTINUOUS LOCAL EVOLUTION
+The evolution engine should work periodically and after meaningful user activity.
+It must not consume unnecessary computing resources.
+Use:
+
+* Local static analysis.
+* Deterministic evaluations.
+* Local tokenizers.
+* Cached discovery results.
+* Incremental processing.
+* Optional local open-source models.
+
+Do not require external AI APIs.
+Do not require paid services.
+Keep background evolution configurable and provide pause and disable controls.
+6. ADAPTIVE SKILL OPTIMIZATION
+For each frequently used skill:
+
+* Identify unnecessary instructions.
+* Detect repeated operations.
+* Reduce context overhead.
+* Improve progressive disclosure.
+* Identify missing edge cases.
+* Improve error handling.
+* Compare original and improved versions.
+* Preserve functional behavior.
+
+Never sacrifice accuracy, completeness, security, or reliability for fewer tokens.
+7. SAFE AUTONOMOUS IMPROVEMENT
+Define separate approval levels:
+LEVEL 1:
+The system may autonomously analyze usage patterns and generate recommendations locally.
+LEVEL 2:
+The system may create isolated experimental skill versions and run free, deterministic tests.
+LEVEL 3:
+The system may promote low-risk personal skill optimizations only when the user has explicitly enabled this capability and all mandatory tests pass.
+LEVEL 4:
+Security policy modifications, permission changes, external data sharing, and risky operations always require explicit human approval and must never be performed autonomously.
+The system must never modify its own mandatory security gates.
+8. PERSONAL PERFORMANCE HISTORY
+Track local improvement results:
+
+* Original task workflow.
+* Improved task workflow.
+* Functional test results.
+* Estimated token footprint.
+* Execution steps.
+* Identified limitations.
+* Regression results.
+
+Do not claim real-world performance improvements without supporting evidence.
+9. USER CONTROL
+Provide controls to:
+
+* Enable or disable personal evolution.
+* Pause background learning.
+* Review collected local usage patterns.
+* Delete personal learning history.
+* Approve or reject improvements.
+* Roll back personal skill versions.
+* Export personal skills.
+* Share selected improvements voluntarily.
+
+Personal evolution must be transparent and controllable.
+10. ZERO-COST GUARANTEE
+The personal evolution engine must work without:
+
+* Paid AI APIs.
+* Paid cloud services.
+* Mandatory subscriptions.
+* Paid databases.
+* Paid behavioral evaluations.
+
+Use local processing and free open-source tools.
+Optional local models must remain disabled by default.
+Clearly disclose hardware and resource requirements.
+11. ARCHITECTURAL INTEGRATION
+Integrate this engine with:
+
+* Global Skills Intelligence Network.
+* Security Intelligence.
+* Token Efficiency Engine.
+* Skill Completeness Engine.
+* Evolution Engine.
+* Personal Intelligence Engine.
+* Intelligent Skill Composer.
+
+Avoid duplicated services and overlapping responsibilities.
+12. REQUIRED TESTS
+Test:
+
+* Recognition of recurring tasks.
+* Personal preference learning.
+* Isolation between users.
+* Personal skill generation.
+* Safe experimental improvements.
+* Regression prevention.
+* Rollback.
+* Token efficiency.
+* Local-only data handling.
+* Optional global contribution.
+* Background processing controls.
+* Autonomous approval boundaries.
+
+FINAL OBJECTIVE
+Every REALITY OS installation should become increasingly useful to its own user.
+It should learn from permitted usage, understand recurring needs, discover relevant skills, create personalized capabilities, improve inefficient workflows, and evolve continuously.
+Two users should naturally develop two different REALITY OS environments because their needs, interests, and working patterns are different.
+This evolution must remain local, private, secure, free, measurable, and reversible.
+REALITY OS should not merely provide intelligence to users.
+It should continuously become better at helping each individual user accomplish their own goals.

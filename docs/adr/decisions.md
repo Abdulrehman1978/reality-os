@@ -17,7 +17,7 @@ Each record: context, decision, consequences. New decisions are appended; supers
 ## ADR-0003 — Standard-library Python tooling (2026-11-23, accepted)
 
 **Context.** The quality tools must be easy for anyone to run and cheap to trust.
-**Decision.** All tools and skill scripts use the Python 3.9+ standard library only. The validator blocks non-stdlib imports in skill scripts (`SE005`, enforced on Python 3.10+).
+**Decision.** All tools and skill scripts use the Python 3.10+ standard library only. The validator blocks non-stdlib imports in skill scripts (`SE005`). *(Amended 2026-11-23: the minimum was raised from 3.9 to 3.10, because `sys.stdlib_module_names`, which SE005 depends on, exists only from 3.10, and 3.9 could not be verified locally.)*
 **Consequences.** There is nothing to install and no supply chain to audit. Some features, such as a full YAML parser, must be kept simple (see ADR-0004).
 
 ## ADR-0004 — Strict frontmatter subset (2026-11-23, accepted)

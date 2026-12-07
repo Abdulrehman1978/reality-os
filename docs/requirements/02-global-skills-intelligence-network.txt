@@ -1,0 +1,77 @@
+CRITICAL FEATURE: GLOBAL SKILLS INTELLIGENCE NETWORK
+Extend REALITY OS into an intelligent ecosystem that discovers, indexes, evaluates, connects, and composes third-party open-source AI agent skills.
+This is a core architectural capability, not an optional future feature.
+A. Global Skill Discovery
+Build connectors to discover publicly available skills from:
+
+* GitHub repositories
+* Official Agent Skills registries
+* Other compatible public skill directories
+
+Use official APIs and respect rate limits.
+Record the original repository, author, license, source URL, version, and last update.
+B. Skill Intelligence Engine
+Develop an engine that analyzes imported skills for:
+
+* Functional capabilities
+* Categories and domains
+* Similarity and duplication
+* Dependencies
+* Compatibility
+* Quality
+* Security risks
+* License restrictions
+* Maintenance status
+
+C. Skill Knowledge Graph
+Build relationships between skills.
+Identify:
+
+* Complementary skills
+* Duplicate skills
+* Dependent skills
+* Skills that can form workflows
+* Skills with conflicting instructions
+
+D. Intelligent Skill Composer
+Allow the system to recommend and compose multiple compatible skills into a unified workflow.
+Example:
+A business formation request may require market research, financial analysis, legal information gathering, risk assessment, and business planning.
+The composer must select suitable skills, explain why each was selected, and define their execution order.
+Do not automatically merge third-party source files.
+Preserve the original skills and create separately versioned composite workflows.
+E. Trust and Security Architecture
+Every external skill must initially be treated as untrusted.
+Implement:
+
+* Static security analysis
+* Prompt injection detection
+* Script inspection
+* Dependency analysis
+* License verification
+* Human approval for risky skills
+* Isolated execution where required
+
+Never execute imported scripts automatically.
+F. Attribution and Licensing
+Preserve original authorship and source attribution.
+Do not redistribute third-party skills unless their licenses permit it.
+Where redistribution is prohibited, store metadata and source references rather than copied content.
+G. Global Skills Directory
+Create a searchable directory with:
+
+* Search
+* Categories
+* Filters
+* Compatibility information
+* Quality indicators
+* Source attribution
+* License information
+* Version history
+
+H. Architecture Requirement
+Design this as a modular system with independent discovery, indexing, analysis, security, graph, and composition services.
+Start with GitHub as the first discovery integration.
+Build a working end-to-end prototype before expanding to other sources.
+Document every architectural decision and provide automated tests.
+The goal is to make REALITY OS an intelligent discovery and orchestration layer for the global open-source Agent Skills ecosystem, not simply another collection of skills.

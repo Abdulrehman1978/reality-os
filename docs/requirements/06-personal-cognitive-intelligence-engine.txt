@@ -1,0 +1,134 @@
+CRITICAL EXTENSION
+PERSONAL COGNITIVE INTELLIGENCE ENGINE
+Privacy-Preserving Learning from Individual Thinking and Working Patterns
+REALITY OS must learn not only what each user is interested in, but also how each individual approaches problems, analyzes information, makes decisions, and performs tasks.
+The system must continuously improve its ability to assist each user based on that user's permitted interactions and working patterns.
+This capability must be completely independent for every user.
+1. PERSONAL COGNITIVE PATTERN LEARNING
+Build a local learning engine that can identify recurring patterns in:
+Thinking patterns
+
+* How the user approaches problems.
+* How alternatives are compared.
+* How evidence is evaluated.
+* How uncertainty is handled.
+* How complex tasks are broken down.
+
+Working patterns
+
+* Preferred task sequences.
+* Repeated workflows.
+* Common tools and methods.
+* Task organization.
+* Recurring inefficiencies.
+* Frequently repeated operations.
+
+Decision patterns
+
+* Criteria used to evaluate options.
+* Preferred decision frameworks.
+* Risk tolerance as explicitly demonstrated in relevant contexts.
+* Preference for evidence or practical experimentation.
+* How decisions are reviewed.
+
+Do not infer sensitive personal characteristics, psychological diagnoses, or immutable personality traits.
+Distinguish observed behavior from confirmed user preferences.
+2. ADAPTIVE ASSISTANCE
+Use learned patterns to improve future assistance.
+Examples:
+
+* If the user repeatedly requests evidence-based comparisons, prioritize evidence and structured comparisons.
+* If the user prefers step-by-step execution, organize complex tasks into stages.
+* If the user repeatedly rejects unnecessary explanations, reduce irrelevant detail.
+* If the user prefers low-cost solutions, prioritize free and locally available alternatives.
+* If the user frequently uses a particular workflow, identify opportunities to improve or automate it.
+
+Always allow the user to correct incorrect assumptions.
+Do not apply learned preferences when they conflict with safety, accuracy, or the user's current explicit instructions.
+3. STRICT USER ISOLATION
+This is a mandatory architectural security requirement.
+Every user must have an isolated personal intelligence environment.
+Personal data includes:
+
+* Thinking and working patterns.
+* Personal preferences.
+* Decision histories.
+* Private workflows.
+* Interaction-derived observations.
+* Personal skill modifications.
+* Private learning records.
+
+These records must never be accessible to other users.
+Do not combine personal profiles into a shared database.
+Do not use private user information to train shared models.
+Do not transmit personal cognitive profiles to external services.
+4. PRIVACY-PRESERVING LEARNING
+Use local-first processing.
+Prefer storing structured observations rather than complete conversation histories.
+Collect only information necessary for improving the user's experience.
+Implement:
+
+* Data minimization.
+* Local encryption where appropriate.
+* Access isolation.
+* Explicit learning controls.
+* Profile inspection.
+* Correction of learned patterns.
+* Data deletion.
+* Export and backup controls.
+
+Personal learning must be disabled or limited according to explicit user settings.
+5. SAFE KNOWLEDGE SHARING
+Separate individual learning from global improvement.
+Global contributions may include generalized, non-personal technical improvements, such as:
+
+* Better skill instructions.
+* Improved error handling.
+* More efficient workflows.
+* Improved validation methods.
+* Generalized test cases.
+
+Before any contribution is shared:
+
+1. Obtain explicit user permission.
+2. Remove personal and confidential information.
+3. Inspect for indirect identifying information.
+4. Review licensing.
+5. Run security validation.
+6. Verify that the contribution does not reveal private workflows or user data.
+
+Never automatically share personal learning.
+Importantly, removing names or identifiers alone does not guarantee that data is anonymous. Do not share material if re-identification risk remains.
+6. PERSONAL EVOLUTION LOOP
+Implement the following local process:
+OBSERVE:
+Identify permitted and relevant usage patterns.
+UNDERSTAND:
+Determine whether patterns are recurring and meaningful.
+LEARN:
+Create structured personal observations with confidence levels.
+IMPROVE:
+Propose better workflows and personalized skills.
+TEST:
+Compare improvements against previous approaches.
+ADAPT:
+Apply approved improvements to the user's personal environment.
+REVIEW:
+Allow the user to inspect and correct the learned profile.
+7. USER-SPECIFIC SECURITY BOUNDARIES
+The personal evolution engine must not:
+
+* Read another user's private profile.
+* Modify another user's personal skills.
+* Access another user's files.
+* Export private usage history.
+* Share personal observations automatically.
+* Modify mandatory security policies.
+* Execute untrusted scripts.
+
+Test isolation using multiple simulated users and verify that unauthorized cross-user access always fails.
+8. FINAL REQUIREMENT
+Each REALITY OS installation must become increasingly effective at assisting its own user by learning from that user's permitted thinking and working patterns.
+Each user must develop an independent personal intelligence environment.
+The system must learn from individuals without exposing one individual's information, work, preferences, or private methods to anyone else.
+The result must be continuously adaptive, locally controlled, privacy-preserving, secure, and completely free to operate.

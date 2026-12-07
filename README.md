@@ -4,7 +4,9 @@
 
 Open-source [Agent Skills](https://agentskills.io) for real-life problems: scams, money, travel, work, research and more. Every skill follows one method and labels what it actually knows.
 
-> **Status: early development (Stage 3a).** One pilot skill exists. The full set of 15 skills, the installer and the compatibility matrix are not done yet. See the [roadmap](docs/research/phase-1-2-report.md#10-realistic-roadmap).
+> **Status: early development.** One pilot skill exists. The full set of 15 skills, the installer and the compatibility matrix are not done yet. See the [roadmap](ROADMAP.md).
+>
+> **Contributors welcome.** Read [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labeled `good first issue`.
 
 ## Why it's different
 
@@ -61,7 +63,7 @@ python3 -m intel compose "I want to start a small bakery business"
 
 ## Develop and validate
 
-Requires Python 3.9+ and nothing else.
+Requires Python 3.10+ and nothing else.
 
 ```bash
 python3 tools/sync_framework.py
@@ -79,9 +81,21 @@ To start a new skill, copy [`templates/skill/`](templates/skill/SKILL.md) and fo
 
 ## Documents
 
+- [v0.1 design: inspect a skill before you install it](docs/DESIGN-v0.1.md)
+- [Roadmap](ROADMAP.md)
+- [Planning archive (background, mostly proposals)](docs/architecture/README.md)
 - [Research, competitive analysis & architecture](docs/research/phase-1-2-report.md)
 - [Architecture decisions](docs/adr/decisions.md)
 - [Reality Verification Protocol](framework/reality-protocol.md)
+
+## Contributing
+
+Help is welcome with skills, security rules, agent support, documentation and bug fixes.
+
+- How to start: [CONTRIBUTING.md](CONTRIBUTING.md)
+- What we are building next: [ROADMAP.md](ROADMAP.md)
+- Reporting a vulnerability: [SECURITY.md](SECURITY.md) (please do not use public issues)
+- Community rules: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License
 

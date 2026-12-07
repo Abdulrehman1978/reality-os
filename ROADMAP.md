@@ -1,0 +1,32 @@
+# Roadmap
+
+REALITY OS is in **early development**. This roadmap shows priorities, not dates.
+
+## Now: v0.1, "inspect a skill before you install it"
+
+Full design: [docs/DESIGN-v0.1.md](docs/DESIGN-v0.1.md).
+
+- [ ] **M1** Commit-pinned fetch: the tree and every file come from one commit and are checked
+- [ ] **M2** Scan every file (including `references/` and `assets/`) and detect capabilities: scripts, `` !`command` `` lines, `allowed-tools`, `hooks`, network hosts
+- [ ] **M3** `reality inspect <github-url>`: a Trust Report in text and JSON
+- [ ] **M4** `reality install` for Claude Code (with confirmation) and `reality export` (ZIP for manual upload to Claude.ai / ChatGPT)
+- [ ] **M5** Release v0.1: README demo, changelog, tagged release
+
+## Next
+
+- Update checks with a diff of what changed, plus rollback
+- More agents (Codex, Cursor, Gemini CLI, Antigravity), each with tests of its documented paths
+- Windows support
+- More real-world skills (currently 1 of 15)
+
+## Later
+
+- A read-only local MCP server for approved skills
+- Optional local personal features (private, never sent anywhere)
+- A local dashboard
+
+## Not planned
+
+- Paid services, telemetry, or running third-party scripts
+
+Planning background: [docs/architecture/](docs/architecture/README.md).

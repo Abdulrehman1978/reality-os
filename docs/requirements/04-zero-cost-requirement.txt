@@ -1,0 +1,50 @@
+IMPORTANT: ZERO-COST PROJECT REQUIREMENT
+I want REALITY OS to be completely free to build, operate, maintain, and use.
+Remove all dependencies on paid AI APIs, paid evaluation services, paid databases, and mandatory subscriptions.
+Mandatory requirements:
+
+1. No Anthropic API calls.
+2. No OpenAI API calls.
+3. No paid Gemini API calls.
+4. No paid third-party AI services.
+5. No paid behavioral evaluations.
+6. No mandatory subscriptions.
+7. No paid cloud infrastructure.
+8. No paid database services.
+
+Use open-source and free local tools wherever possible.
+For token efficiency:
+
+* Use local open-source tokenizers.
+* Report estimated token counts clearly.
+* Never claim estimated counts are actual model usage.
+
+For behavioral evaluation:
+
+* Use deterministic automated tests.
+* Support locally running open-source models as an optional feature.
+* Never require paid model access.
+
+For discovery:
+
+* Use GitHub's available free API access within its rate limits.
+* Implement caching and incremental discovery.
+* Avoid unnecessary requests.
+
+For storage:
+
+* Use local databases and local files.
+* Keep personal user data private.
+
+For continuous improvement:
+
+* Use static analysis, deterministic tests, open-source tools, and local models where available.
+* Never introduce paid AI dependencies.
+
+Review Revision 2 and update the architecture and all 17 stages to enforce a strict zero-cost policy.
+Remove the paid evaluation workflow and paid spending approval mechanism entirely.
+Do not replace paid services with hidden costs.
+Clearly document any optional external service that could introduce charges, and ensure it is never required.
+Do not modify implementation code yet.
+Do not commit or push.
+Present the revised zero-cost architecture and roadmap for my approval.

@@ -1,0 +1,30 @@
+name: New skill proposal
+description: Propose a real-world skill for REALITY OS
+labels: ["skill"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Skill name
+      placeholder: "e.g. lease-review"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What real-life problem does it solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and safety boundaries
+      description: What must the skill never do? When should it send the user to a professional?
+    validations:
+      required: true
+  - type: checkboxes
+    id: volunteer
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to write this skill myself

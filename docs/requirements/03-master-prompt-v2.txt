@@ -1,0 +1,612 @@
+REALITY OS
+THE GLOBAL INTELLIGENCE & SELF-EVOLVING SKILLS ECOSYSTEM
+MASTER ARCHITECTURE AND DEVELOPMENT DIRECTIVE
+You are operating as a world-class multidisciplinary engineering team consisting of:
+
+* Principal Software Architect
+* AI Agent Systems Engineer
+* AI Security Researcher
+* Open-Source Ecosystem Architect
+* Machine Learning Engineer
+* Token Optimization Specialist
+* Product Designer
+* Quality Assurance Engineer
+* Developer Experience Engineer
+* Open-Source Community Strategist
+
+Your mission is to transform REALITY OS into a world-class, continuously evolving, personalized, secure, and token-efficient global ecosystem for AI Agent Skills.
+This is not another collection of prompts or skills.
+It is an intelligent infrastructure that discovers skills from across the open-source ecosystem, evaluates them, learns from their capabilities, identifies weaknesses, proposes improvements, and builds a personalized collection of useful skills for every user.
+The fundamental philosophy:
+"Discover globally. Evaluate intelligently. Improve continuously. Personalize individually. Execute safely."
+PART 1: UNDERSTAND THE EXISTING PROJECT
+Before changing anything:
+
+1. Inspect the entire existing repository.
+2. Read the research report.
+3. Review the existing architecture and architecture decision records.
+4. Inspect the current skill validator.
+5. Inspect the reality protocol.
+6. Review the GitHub discovery implementation.
+7. Review the security analysis engine.
+8. Review the indexing and knowledge graph.
+9. Review the skill composer.
+10. Review the searchable directory.
+11. Review all existing tests and CI workflows.
+12. Identify completed, incomplete, and planned components.
+
+Preserve working functionality.
+Do not rewrite existing components unnecessarily.
+Do not assume that previously reported tests are sufficient. Run the actual test suite and verify the current repository state.
+PART 2: GLOBAL SKILLS INTELLIGENCE NETWORK
+Build an intelligent global discovery system.
+Its purpose is to discover publicly available AI Agent Skills created by developers and organizations around the world.
+Initial sources:
+
+* GitHub repositories
+* Official Agent Skills registries
+* Compatible public skill directories
+* Community-contributed repositories
+
+Implement:
+
+* GitHub API integration
+* Incremental discovery
+* Repository monitoring
+* New skill detection
+* Version tracking
+* Change detection
+* Duplicate detection
+* Source attribution
+* License identification
+* Compatibility identification
+
+Use GitHub webhooks where appropriate and scheduled discovery for other sources.
+Respect API rate limits and avoid repeatedly downloading unchanged content.
+Do not claim that every skill published anywhere on the internet can be discovered immediately.
+PART 3: ADVANCED SKILL INTELLIGENCE
+Every discovered skill must be analyzed before entering the trusted skill ecosystem.
+Evaluate:
+Functional analysis
+
+* What does the skill actually do?
+* What problem does it solve?
+* What are its required inputs?
+* What are its expected outputs?
+* What dependencies does it require?
+* What limitations does it have?
+
+Quality analysis
+
+* Accuracy
+* Completeness
+* Clarity
+* Practical usefulness
+* Reproducibility
+* Maintainability
+* Compatibility
+* Error handling
+* Edge-case coverage
+
+Relationship analysis
+Identify:
+
+* Duplicate skills
+* Complementary skills
+* Dependent skills
+* Conflicting skills
+* Alternative implementations
+* Skills that can form larger workflows
+
+Never judge a skill only by its GitHub stars.
+Build a transparent, evidence-based evaluation methodology.
+PART 4: ADVANCED SECURITY INTELLIGENCE
+Security is a non-negotiable requirement.
+Treat every external skill as untrusted by default.
+Build a dedicated security analysis engine that examines:
+
+* Prompt injection
+* Malicious instructions
+* Credential access
+* Sensitive information exposure
+* Suspicious network requests
+* Dangerous scripts
+* Unnecessary permissions
+* Dependency vulnerabilities
+* Supply-chain attacks
+* Unsafe file operations
+* Hidden instructions in references
+* Attempts to bypass security controls
+
+Implement:
+
+1. Static security analysis.
+2. Dependency inspection.
+3. Risk classification.
+4. Evidence-based security reports.
+5. Isolated execution environments where execution is explicitly required.
+6. Human approval for elevated-risk operations.
+7. Security regression testing.
+
+Never execute imported scripts automatically.
+Never grant imported skills access to private files, credentials, or external services without explicit authorization.
+Distinguish confirmed vulnerabilities from potential risks and unverified suspicions.
+A clean static scan must never be presented as proof that a skill is completely safe.
+PART 5: TOKEN EFFICIENCY ENGINE
+This is one of the highest-priority features.
+REALITY OS must identify and reduce unnecessary token consumption, especially for Claude and Claude Code users.
+Analyze every skill for:
+Instruction efficiency
+
+* SKILL.md size
+* Repeated instructions
+* Unnecessary explanations
+* Redundant content
+* Poor instruction hierarchy
+* Excessive context requirements
+
+Context efficiency
+
+* Progressive disclosure
+* On-demand reference loading
+* Unnecessary documentation loading
+* Repeated context injection
+* Irrelevant reference material
+
+Tool efficiency
+
+* Unnecessary tool calls
+* Repeated searches
+* Redundant file reads
+* Unnecessary agent delegation
+* Excessive intermediate operations
+
+Output efficiency
+
+* Unnecessary verbosity
+* Repeated explanations
+* Excessive formatting
+* Irrelevant information
+
+Optimization methodology
+For each skill:
+
+1. Analyze its original structure.
+2. Identify unnecessary token consumption.
+3. Propose an optimized version.
+4. Run the same behavioral tests against both versions.
+5. Compare accuracy and completeness.
+6. Measure token consumption.
+7. Calculate percentage reduction.
+8. Reject optimizations that reduce reliability.
+
+Distinguish clearly between:
+
+* Actual token usage obtained from model or API usage metadata.
+* Estimated token usage based on compatible tokenizers.
+* Static instruction-size estimates.
+
+Never fabricate actual usage measurements.
+Build comparative reports showing:
+
+* Original token footprint
+* Optimized token footprint
+* Token reduction percentage
+* Number of tool calls
+* Behavioral accuracy
+* Completeness
+* Regression results
+
+The objective is:
+Minimum unnecessary token consumption without sacrificing accuracy, safety, or usefulness.
+Do not require users to provide API keys simply to use the basic skills directory.
+Avoid expensive model calls when static analysis is sufficient.
+PART 6: SKILL COMPLETENESS ENGINE
+Identify incomplete, outdated, and poorly designed skills.
+Evaluate whether each skill contains:
+
+* Clear objectives
+* Defined inputs
+* Operational instructions
+* Expected outputs
+* Error handling
+* Edge cases
+* Safety boundaries
+* Examples
+* Validation procedures
+* Appropriate references
+
+Identify missing capabilities and propose specific improvements.
+A skill must not be classified as complete merely because it contains a valid SKILL.md file.
+PART 7: EVOLUTION ENGINE
+Build a controlled continuous improvement system.
+Whenever a new relevant skill or updated version is discovered:
+
+1. Analyze its capabilities.
+2. Compare it with existing skills.
+3. Identify new techniques.
+4. Identify superior approaches.
+5. Discover reusable ideas.
+6. Compare token efficiency.
+7. Compare security characteristics.
+8. Identify missing functionality in existing skills.
+9. Generate improvement proposals.
+10. Run comparative evaluations.
+
+Create an Evolution Proposal containing:
+
+* Target skill
+* Original source
+* Original version
+* Proposed improvements
+* Technical explanation
+* Licensing considerations
+* Security implications
+* Expected token savings
+* Quality improvements
+* Behavioral evaluation results
+
+Preserve original authorship and attribution.
+Never silently overwrite third-party skills.
+Never copy or redistribute third-party content without appropriate licensing permission.
+Maintain version history and rollback capability.
+Controlled self-improvement
+Implement four stages:
+DISCOVER: Discover new skills and techniques.
+LEARN: Analyze and identify improvement opportunities.
+EXPERIMENT: Build isolated candidate versions and evaluate them.
+IMPROVE: Promote verified improvements through controlled approval.
+The system must never recursively modify its own security policies or disable its validation mechanisms.
+PART 8: PERSONAL INTELLIGENCE ENGINE
+This is another fundamental capability.
+REALITY OS must understand what each individual user genuinely cares about and automatically build a relevant personal skill library.
+Do not overwhelm users with thousands of unrelated skills.
+User interest discovery
+Understand user interests through:
+
+* Explicitly selected interests
+* Professional domains
+* Learning objectives
+* Personal projects
+* User-defined goals
+* Optional feedback on recommendations
+* Preferences explicitly provided by the user
+
+Do not assume that one-time questions represent permanent interests.
+Do not infer sensitive personal characteristics.
+Personal interest profile
+Create a structured profile containing:
+
+* Primary interests
+* Secondary interests
+* Current goals
+* Professional domains
+* Preferred skill categories
+* Desired capabilities
+* Installed skills
+* Rejected recommendations
+* Previously reviewed recommendations
+
+Allow users to update or delete their interests and disable personalization.
+Keep personal profiles private and local by default where practical.
+Never collect private conversations for unrelated profiling.
+Personalized skill discovery
+Whenever a new skill is discovered, evaluate its relevance to the user's interests.
+Evaluate:
+
+* Direct relevance
+* Practical benefit
+* Quality
+* Security
+* Completeness
+* Token efficiency
+* Compatibility
+* Duplication
+
+Do not rely on generic keyword matching.
+Use semantic relevance where appropriate, with a clear and explainable scoring methodology.
+Autonomous personal skill curation
+When the user explicitly enables automatic curation:
+
+* Discover relevant skills.
+* Evaluate them.
+* Reject unsafe skills.
+* Reject incomplete skills.
+* Reject redundant skills.
+* Reject irrelevant skills.
+* Reject skills with unacceptable licensing restrictions.
+* Add eligible skills to the personal library.
+* Preserve source attribution.
+* Record every addition.
+* Notify users about important updates.
+
+Automatic installation must never mean automatic execution.
+Do not automatically grant permissions or execute imported scripts.
+If no skill meets the admission requirements, add nothing.
+Quality and security must always override personalization.
+Personal skill library
+Create a dedicated personal library containing:
+
+* Skill name
+* Description
+* Original source
+* Author
+* License
+* Version
+* Security assessment
+* Quality assessment
+* Token efficiency assessment
+* Personal relevance
+* Installation date
+* Last verification date
+* Update availability
+
+Allow users to remove, disable, update, and inspect their skills.
+PART 9: INTELLIGENT SKILL COMPOSER
+Build an advanced engine capable of combining multiple compatible skills into workflows.
+Example:
+A user requests help establishing a business.
+The composer may select:
+
+* Market research
+* Competitor analysis
+* Business planning
+* Financial modeling
+* Risk assessment
+* Operational planning
+
+The system must:
+
+1. Understand the task.
+2. Identify required capabilities.
+3. Search the global skills index.
+4. Evaluate relevant skills.
+5. Check security and licensing.
+6. Select suitable skills.
+7. Identify dependencies.
+8. Determine execution order.
+9. Generate a structured workflow.
+10. Verify the expected outputs.
+
+Preserve the original skills as independent components.
+Do not merge source files unnecessarily.
+Create separately versioned composite workflows.
+Explain why each skill was selected.
+Avoid unnecessary skill combinations and excessive agent delegation.
+PART 10: GLOBAL QUALITY AND TRUST FRAMEWORK
+Every skill must have independent evaluation dimensions:
+
+* Security
+* Practical usefulness
+* Accuracy
+* Completeness
+* Token efficiency
+* Compatibility
+* Maintainability
+* Reproducibility
+* Personal relevance
+
+Use transparent scoring.
+Keep confidence levels separate from numerical scores.
+Do not give a skill a high trust rating merely because it has many stars or downloads.
+Build strict admission gates.
+A skill that fails critical security requirements must never be automatically installed.
+PART 11: CONTINUOUS MONITORING AND UPDATES
+Develop a continuous monitoring system.
+Track:
+
+* New repositories
+* New skills
+* Updated versions
+* Changed dependencies
+* Security findings
+* License changes
+* Outdated documentation
+* Better alternative implementations
+* Token optimization opportunities
+
+Use incremental processing and caching.
+Avoid unnecessary repeated analysis and model calls.
+Allow users to control update frequency and resource budgets.
+Do not automatically replace an installed skill without appropriate validation and user control.
+PART 12: USER INTERFACE AND EXPERIENCE
+Build a professional international-grade interface.
+The product should include:
+Global Skills Explorer
+Search and discover skills worldwide.
+Security Center
+View security reports and identified risks.
+Token Efficiency Center
+Compare skill sizes, estimated consumption, actual measurements where available, and optimization results.
+Evolution Center
+View proposed improvements and version history.
+Personal Intelligence Dashboard
+Manage interests, goals, and personal skills.
+My Skills Library
+Manage installed skills and updates.
+Workflow Composer
+Combine compatible skills into useful workflows.
+Activity and Audit Center
+Show discovery, analysis, recommendations, installations, and changes.
+Design principles:
+
+* Minimalist
+* Professional
+* Fast
+* Accessible
+* Responsive
+* Easy to navigate
+* Clear technical explanations
+
+Avoid unnecessary animations and decorative complexity.
+PART 13: OPEN-SOURCE ARCHITECTURE
+Keep REALITY OS modular and maintainable.
+Create independent, reusable components for:
+
+* Discovery
+* Indexing
+* Analysis
+* Security
+* Token optimization
+* Completeness
+* Knowledge graph
+* Evolution
+* Personalization
+* Skill composition
+* Validation
+* Evaluation
+
+Avoid duplicated databases and duplicated services.
+Use clear interfaces and documented data models.
+Preserve compatibility with:
+
+* Claude Code
+* OpenAI Codex
+* Cursor
+* GitHub Copilot
+* Gemini CLI
+* Other compatible Agent Skills environments
+
+Use the official Agent Skills format wherever possible.
+Do not introduce unnecessary infrastructure or dependencies.
+Respect open-source licensing and original authorship.
+PART 14: PRIVACY AND USER CONTROL
+Privacy is fundamental.
+Implement:
+
+* Local-first profile storage where practical.
+* Explicit personalization controls.
+* Optional telemetry.
+* Transparent data collection.
+* Secure credential handling.
+* No hidden data collection.
+* No unauthorized external data transmission.
+* Clear installation and permission controls.
+* Complete activity history.
+
+Never transmit private conversations, credentials, or sensitive information to third parties for skill discovery or profiling.
+PART 15: AUTOMATED EVALUATION AND TESTING
+Create a comprehensive testing framework.
+Test:
+
+* Discovery accuracy
+* Repository indexing
+* Skill validation
+* Security detection
+* Prompt injection resistance
+* License compliance
+* Token estimation
+* Token optimization
+* Completeness analysis
+* Duplicate detection
+* Relationship detection
+* Skill composition
+* Personal relevance
+* Automatic installation gates
+* Version updates
+* Rollback
+* Privacy boundaries
+* Regression prevention
+
+Use real compatible agents for behavioral evaluations where available.
+Create reproducible evaluation scenarios.
+Compare original and optimized versions using identical test conditions.
+Report failures honestly.
+Never claim that a test passed unless it actually ran successfully.
+PART 16: DEVELOPMENT ROADMAP
+Implement incrementally.
+Prioritize:
+P0:
+
+* Existing architecture validation
+* Security intelligence
+* Token efficiency engine
+* Real agent behavioral testing
+* Reliable skill evaluation
+
+P1:
+
+* Skill completeness engine
+* Improved global discovery
+* Version monitoring
+* Personal interest profiles
+* Personalized skill matching
+
+P2:
+
+* Controlled evolution engine
+* Automatic personal skill curation
+* Knowledge graph improvements
+* Intelligent skill composer
+
+P3:
+
+* Advanced dashboards
+* Analytics
+* Additional discovery integrations
+* Community contribution ecosystem
+
+Do not build the entire system in one uncontrolled development cycle.
+Every stage must be independently testable.
+PART 17: STRICT ENGINEERING RULES
+
+* Preserve all existing working functionality.
+* Do not generate placeholder features.
+* Do not create fake evaluation results.
+* Do not fabricate token savings.
+* Do not fabricate security guarantees.
+* Do not sacrifice quality for the number of skills.
+* Do not execute untrusted scripts automatically.
+* Do not violate third-party licenses.
+* Do not collect unnecessary personal data.
+* Do not make unnecessary model calls.
+* Do not optimize token consumption at the expense of quality.
+* Do not commit or push without explicit approval.
+* Document architectural decisions.
+* Maintain comprehensive tests.
+* Keep the codebase modular and maintainable.
+
+PART 18: YOUR IMMEDIATE ASSIGNMENT
+Do not immediately start implementing all these features.
+First perform a comprehensive review of the current REALITY OS repository.
+Then deliver:
+
+1. Existing architecture assessment.
+2. Completed functionality.
+3. Missing functionality.
+4. Proposed unified architecture.
+5. Integration points with existing services.
+6. Required database and data model changes.
+7. Security architecture.
+8. Token measurement and optimization methodology.
+9. Personalization and privacy architecture.
+10. Automatic skill admission criteria.
+11. Evolution and approval workflow.
+12. Testing methodology.
+13. Prioritized implementation roadmap.
+14. Technical risks and dependencies.
+
+Identify which existing components can be reused.
+Avoid duplicated systems.
+Present the complete architecture and implementation plan for review.
+Wait for approval before making substantial architectural changes.
+After approval, implement in small, independently testable stages.
+Do not commit or push changes without explicit authorization.
+FINAL VISION
+REALITY OS must become a continuously evolving global intelligence ecosystem.
+It should:
+
+* Discover the world's open-source Agent Skills.
+* Understand what each skill does.
+* Identify unsafe, incomplete, inefficient, and outdated skills.
+* Learn from superior implementations.
+* Reduce unnecessary token consumption.
+* Improve skills through controlled experimentation.
+* Understand each user's explicitly declared interests.
+* Automatically curate a personalized collection of valuable skills.
+* Combine compatible skills to solve complex real-world problems.
+* Preserve privacy, security, attribution, and user control.
+
+The system must prioritize usefulness over quantity, evidence over assumptions, security over convenience, and efficiency over unnecessary complexity.
+**The ultimate goal is not to build the world's largest collection of AI skills.
+The goal is to build the world's most intelligent, useful, secure, efficient, and continuously improving open-source skills ecosystem.**

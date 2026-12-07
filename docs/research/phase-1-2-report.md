@@ -132,7 +132,7 @@ reality-os/
 ## 7. Technology stack
 
 - **Content:** Markdown + YAML frontmatter (the spec).
-- **Tooling:** Python ≥3.9, standard library only; `unittest` for tests.
+- **Tooling:** Python ≥3.10 (raised from 3.9 on 2026-11-23, see ADR-0003), standard library only; `unittest` for tests.
 - **CI:** GitHub Actions (validate + tests on every PR).
 - **Install:** a POSIX shell script plus manual copy instructions; no package manager is required.
 - **Docs site (later, optional):** the README and Markdown only, until demand justifies a site.

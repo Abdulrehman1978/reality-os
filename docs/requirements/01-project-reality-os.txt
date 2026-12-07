@@ -1,0 +1,221 @@
+PROJECT: REALITY OS
+Build a World-Class Open-Source Agent Skills Ecosystem
+You are acting as a world-class team consisting of:
+
+* Principal Software Architect
+* Open-Source Ecosystem Strategist
+* AI Agent Skills Engineer
+* UX and Documentation Designer
+* Quality Assurance Engineer
+* Developer Relations Specialist
+
+Your mission is to research, architect, build, test, and launch REALITY OS.
+1. Vision
+REALITY OS is an ambitious, community-driven, open-source ecosystem of practical AI agent skills designed to help people solve real-world problems and accomplish meaningful tasks.
+It must go beyond conventional prompt collections.
+The central philosophy:
+"Don't just tell people what to do. Help them understand, plan, execute, and verify the outcome."
+The project must be useful to ordinary people, professionals, students, entrepreneurs, researchers, and developers.
+2. Research Before Development
+Before writing code:
+
+1. Investigate the GitHub Agent Skills ecosystem.
+2. Study the most successful repositories and analyze their:
+   * Architecture
+   * Skill structure
+   * Documentation
+   * Installation experience
+   * Contribution model
+   * Testing methodology
+   * Community engagement
+3. Identify underserved real-world problems.
+4. Identify opportunities for genuine differentiation.
+5. Analyze existing licenses and compatibility standards.
+6. Identify weaknesses in competing projects.
+7. Produce a competitive analysis and a clear differentiation strategy.
+
+Do not copy existing projects or reproduce their skills.
+Every proposed skill must offer a distinct practical capability.
+3. Core Innovation: The Reality Verification Framework
+Every skill must follow a consistent methodology:
+
+1. Understand: Identify the user's actual objective.
+2. Investigate: Gather reliable and relevant evidence.
+3. Reason: Analyze constraints, alternatives, and risks.
+4. Plan: Produce a realistic execution plan.
+5. Execute: Perform authorized actions when tools are available.
+6. Verify: Check whether the intended outcome was achieved.
+
+Important:
+A skill must distinguish verified facts, assumptions, estimates, and unknown information.
+Never fabricate sources, prices, statistics, legal requirements, or completed actions.
+For tasks involving current information, establish a source verification procedure.
+For high-impact decisions, clearly communicate uncertainty and the need for qualified human review.
+4. Skill Categories
+Design a modular architecture supporting these domains:
+
+* Learning and Education
+* Career and Professional Development
+* Personal Finance Education and Budgeting
+* Business and Entrepreneurship
+* Software and Technology
+* Everyday Problem Solving
+* Consumer Intelligence
+* Scientific Research
+* Travel Planning
+* Sustainability
+* Productivity and Personal Organization
+* Communication and Negotiation
+* Digital Literacy
+* Accessibility and Inclusion
+* Community Projects
+
+Do not create thousands of low-quality skills simply to increase the repository size.
+Start with 15 exceptionally useful, carefully selected skills.
+Each skill must solve a clearly defined problem.
+5. Technical Architecture
+Use the official Agent Skills open format.
+Every skill should have:
+
+* SKILL.md
+* Clear YAML frontmatter
+* Detailed operational instructions
+* references/ where necessary
+* scripts/ where necessary
+* assets/ where necessary
+* Practical usage examples
+* Edge cases
+* Failure handling
+* Safety boundaries
+* Evaluation test cases
+
+Ensure compatibility with:
+
+* Claude Code
+* OpenAI Codex
+* Cursor
+* GitHub Copilot
+* Gemini CLI
+* Other compatible Agent Skills platforms
+
+Do not introduce unnecessary dependencies.
+6. Quality Assurance
+Create an automated quality system.
+It must check:
+
+* Valid SKILL.md metadata
+* Naming conventions
+* Broken links
+* Missing references
+* Duplicate or overlapping skills
+* Instruction clarity
+* Security concerns
+* Prompt injection vulnerabilities
+* Skill execution reliability
+* Regression tests
+
+Create a quality evaluation framework that scores every skill on:
+
+* Practical usefulness
+* Accuracy
+* Clarity
+* Reproducibility
+* Safety
+* Maintainability
+
+A skill must pass defined quality gates before being accepted.
+7. User Experience
+The repository must look and feel like a professional international open-source project.
+Create:
+
+* Exceptional README.md
+* Clear project introduction
+* Visual architecture diagram
+* Skill directory and searchable index
+* Installation instructions
+* Quick-start examples
+* Compatibility matrix
+* Contribution guide
+* Roadmap
+* FAQ
+* Security policy
+* Code of Conduct
+* Changelog
+
+Provide clear installation instructions for different agent environments.
+The README must immediately communicate why REALITY OS is different.
+8. Open-Source Strategy
+Use a permissive open-source license, preferably MIT, after checking third-party license compatibility.
+Design a contribution process that allows developers worldwide to submit skills.
+Implement:
+
+* GitHub issue templates
+* Pull request templates
+* Automated validation
+* Contribution guidelines
+* Skill review checklist
+* Versioning strategy
+* Release automation
+
+All accepted contributions must meet the project's quality standards.
+9. Design and Branding
+Create a distinctive visual identity.
+Brand name: REALITY OS
+Tagline:
+"Intelligence That Works in the Real World."
+Visual direction:
+
+* Minimalist
+* Professional
+* Modern
+* Technically sophisticated
+* Recognizable
+* Excellent typography
+* Strong documentation design
+
+Avoid generic AI imagery and generic gradients.
+10. Development Roadmap
+Work incrementally.
+PHASE 1: Research and competitive analysis.
+PHASE 2: Technical architecture and project specification.
+PHASE 3: Build the core framework.
+PHASE 4: Develop the first 15 high-quality skills.
+PHASE 5: Build automated evaluation and validation.
+PHASE 6: Complete documentation and branding.
+PHASE 7: Test compatibility across supported agents.
+PHASE 8: Prepare the first public release.
+PHASE 9: Establish a sustainable community contribution model.
+11. Critical Development Rules
+
+* Do not generate fake features.
+* Do not claim tests passed unless they actually passed.
+* Do not create placeholder skills merely to increase the count.
+* Do not copy existing repositories.
+* Do not introduce unnecessary complexity.
+* Do not sacrifice quality for quantity.
+* Keep the architecture modular and maintainable.
+* Use current official documentation.
+* Record important architectural decisions.
+* Verify every implementation through actual tests.
+* Keep all work inside the designated Git repository.
+* Never expose secrets or API keys.
+
+12. Your First Assignment
+Do not start implementing the entire project immediately.
+First deliver:
+
+1. Market research report.
+2. Competitor analysis.
+3. Unique value proposition.
+4. Technical architecture.
+5. Proposed initial 15 skills.
+6. Repository structure.
+7. Technology stack.
+8. Quality assurance strategy.
+9. Open-source launch strategy.
+10. A realistic development roadmap.
+
+Explain why each decision was made.
+After presenting the research and architecture, proceed with implementation in small, testable stages.
+The final objective is to create a genuinely useful, trusted, maintainable, internationally accessible open-source ecosystem.
+Success is measured by real-world usefulness, adoption, contributor participation, and verified quality, not by the number of files or artificially inflated GitHub stars.
