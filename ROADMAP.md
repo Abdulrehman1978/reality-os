@@ -6,9 +6,9 @@ REALITY OS is in **early development**. This roadmap shows priorities, not dates
 
 Full design: [docs/DESIGN-v0.1.md](docs/DESIGN-v0.1.md).
 
-- [ ] **M1** Commit-pinned fetch: the tree and every file come from one commit and are checked
-- [ ] **M2** Scan every file (including `references/` and `assets/`) and detect capabilities: scripts, `` !`command` `` lines, `allowed-tools`, `hooks`, network hosts
-- [ ] **M3** `reality inspect <github-url>`: a Trust Report in text and JSON
+- [x] **M1** Commit-pinned fetch: the tree and every file come from one commit and are checked (#1)
+- [x] **M2** Scan every file (including `references/` and `assets/`) and detect capabilities: scripts, `` !`command` `` lines, `allowed-tools`, `hooks`, network hosts (#2, #3)
+- [x] **M3** `inspect <github-url>`: a Trust Report in text and JSON (#4)
 - [ ] **M4** `reality install` for Claude Code (with confirmation) and `reality export` (ZIP for manual upload to Claude.ai / ChatGPT)
 - [ ] **M5** Release v0.1: README demo, changelog, tagged release
 
