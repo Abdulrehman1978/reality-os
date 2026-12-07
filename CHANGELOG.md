@@ -2,6 +2,25 @@
 
 All notable changes to REALITY OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-12-08
+
+### Added
+- `inspect`, `export` and `install` accept a **local skill folder**, with no network (#17), for example:
+
+  ```bash
+  python3 -m intel inspect ~/.claude/skills/some-skill
+  ```
+
+  - Symlinks, FIFOs and devices are never followed or read; they are flagged (`SE017`, `SE018`).
+  - Operating-system files (`.DS_Store`, `._*`, `Thumbs.db`, `.git/`) are listed as excluded, never hidden.
+
+### Fixed
+Two false positives, found by auditing the 293 skills of a real Claude Code plugin (#27):
+- `SE015`: `!` inside a code span (Dart's `` `!` ``) or after a word (Rust's `` `assert_eq!` ``) is no longer taken for a load-time command. Real `` !`command` `` lines are still found.
+- `SE011`: environment variables in code (`process.env`, `context.env`) are no longer taken for `.env` files. Real files (`.env`, `~/.env`, `secrets.env`) are still flagged.
+
+On those 293 skills, `NEEDS_REVIEW` went from 11 to 5. A third rule, the injection phrase quoted inside a warning, is open for discussion in #26.
+
 ## [0.1.0] — 2026-12-08
 
 First public release: **inspect an Agent Skill before you install it.**
