@@ -168,7 +168,9 @@ def cmd_install(args, client=None, ask=input) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
     ap = argparse.ArgumentParser(prog="python3 -m intel", description=__doc__.splitlines()[0])
+    ap.add_argument("--version", action="version", version=f"REALITY OS {__version__}")
     ap.add_argument("--index", type=Path, default=ROOT / "index" / "skills.json")
     ap.add_argument("--graph", type=Path, default=ROOT / "index" / "graph.json")
     ap.add_argument("--composites", type=Path, default=ROOT / "composites")

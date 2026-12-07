@@ -4,7 +4,7 @@
 
 Open-source [Agent Skills](https://agentskills.io) for real-life problems: scams, money, travel, work, research and more. Every skill follows one method and labels what it actually knows.
 
-> **Status: early development.** One pilot skill exists. The full set of 15 skills, the installer and the compatibility matrix are not done yet. See the [roadmap](ROADMAP.md).
+> **Status: v0.1.0, the first public release.** `inspect`, `export` and `install` (Claude Code) work. One pilot skill exists; more are planned. See the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md).
 >
 > **Contributors welcome.** Read [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labeled `good first issue`.
 
