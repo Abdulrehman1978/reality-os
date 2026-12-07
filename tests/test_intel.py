@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from intel import analyze, compose, directory, graph, store  # noqa: E402
+from intel import export as export_mod  # noqa: E402
 from intel import inspect as inspect_mod  # noqa: E402
 from intel.__main__ import main as cli  # noqa: E402
 from intel.github import DiscoveryError, GitHubClient, RateLimited  # noqa: E402
@@ -535,6 +536,85 @@ class TestInspect(unittest.TestCase):
                              FakeGitHub())
         self.assertEqual(2, code)
         self.assertFalse(MARKER.exists())
+
+
+class TestExport(unittest.TestCase):
+    """Issue #5: export an inspected skill as a ZIP for manual upload."""
+
+    BASE = "https://github.com/scan/deep/tree/main/skills/"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def run_export(self, name, accept=False, out=None, repos=SCAN_REPO):
+        return export_mod.export(self.BASE + name if repos is SCAN_REPO else name, out or self.tmp,
+                                 client=client(FakeGitHub(repos)), accept_review=accept, now=NOW)
+
+    def test_zip_has_one_folder_with_exactly_the_inspected_files(self):
+        import zipfile
+        res = self.run_export("clean")
+        with zipfile.ZipFile(res["zip"]) as zf:
+            self.assertEqual(["clean/SKILL.md", "clean/assets/template.txt", "clean/references/guide.md"],
+                             zf.namelist())
+            files = SCAN_REPO["scan/deep"]["files"]
+            for member in zf.namelist():
+                self.assertEqual(as_bytes(files["skills/" + member]), zf.read(member))
+                mode = zf.getinfo(member).external_attr >> 16
+                self.assertEqual(0, mode & 0o111, member)  # never executable
+        report = json.loads(res["report"].read_text())
+        self.assertEqual("NO_KNOWN_ISSUES", report["verdict"])
+        self.assertTrue(res["zip"].name.startswith("clean-") and res["zip"].suffix == ".zip")
+
+    def test_zip_is_byte_identical_for_the_same_commit(self):
+        a = self.run_export("clean", out=self.tmp / "a")["zip"].read_bytes()
+        b = self.run_export("clean", out=self.tmp / "b")["zip"].read_bytes()
+        self.assertEqual(hashlib.sha256(a).hexdigest(), hashlib.sha256(b).hexdigest())
+
+    def test_blocked_is_never_exported(self):
+        with self.assertRaises(export_mod.ExportRefused) as ctx:
+            self.run_export("deep", accept=True)
+        self.assertEqual(2, ctx.exception.code)
+        self.assertEqual([], list(self.tmp.iterdir()))
+
+    def test_needs_review_requires_accept_review(self):
+        with self.assertRaises(export_mod.ExportRefused) as ctx:
+            self.run_export("net")
+        self.assertEqual(1, ctx.exception.code)
+        self.assertEqual("NEEDS_REVIEW", self.run_export("net", accept=True)["verdict"])
+
+    def test_unscanned_files_are_never_exported(self):
+        for name in ("pic", "big"):
+            with self.assertRaises(export_mod.ExportRefused) as ctx:
+                self.run_export(name, accept=True)
+            self.assertEqual(3, ctx.exception.code)
+            self.assertIn("could be scanned", str(ctx.exception))
+
+    def test_existing_output_is_not_overwritten(self):
+        res = self.run_export("clean")
+        before = res["zip"].read_bytes()
+        with self.assertRaises(export_mod.ExportRefused):
+            self.run_export("clean")
+        self.assertEqual(before, res["zip"].read_bytes())
+
+    def test_name_must_match_folder(self):
+        repo = {"bad/name": {"meta": dict(SCAN_REPO["scan/deep"]["meta"], full_name="bad/name"),
+                             "files": {"skills/folder/SKILL.md": md("other-name", "Mismatch. Use when testing.")}}}
+        with self.assertRaises(export_mod.ExportRefused):
+            self.run_export("https://github.com/bad/name/tree/main/skills/folder", repos=repo)
+
+    def test_cli_exit_codes(self):
+        code, out, _ = run_cli(["export", self.BASE + "clean", "--out", str(self.tmp)], FakeGitHub(SCAN_REPO))
+        self.assertEqual(0, code)
+        self.assertIn("Upload it yourself", out)
+        self.assertEqual(1, run_cli(["export", self.BASE + "net", "--out", str(self.tmp)],
+                                    FakeGitHub(SCAN_REPO))[0])
+        self.assertEqual(2, run_cli(["export", self.BASE + "deep", "--out", str(self.tmp)],
+                                    FakeGitHub(SCAN_REPO))[0])
+        code, _, err = run_cli(["export", self.BASE + "pic", "--out", str(self.tmp), "--accept-review"],
+                               FakeGitHub(SCAN_REPO))
+        self.assertEqual(3, code)
+        self.assertIn("not exported", err)
 
 
 class TestAnalysis(unittest.TestCase):

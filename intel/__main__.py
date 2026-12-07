@@ -7,6 +7,7 @@
     python3 -m intel approve "<skill id>" --reviewer "Name" --note "why it is safe"
     python3 -m intel run --query "topic:agent-skills" --max-repos 5   # discover+graph+directory
     python3 -m intel inspect https://github.com/OWNER/REPO/tree/main/skills/NAME [--json]
+    python3 -m intel export  https://github.com/OWNER/REPO/tree/main/skills/NAME [--out DIR]
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from pathlib import Path
 from . import analyze as analysis
 from . import compose as composer
 from . import directory, graph, store
+from . import export as exporter
 from . import inspect as inspector
 from .github import DiscoveryError, GitHubClient, RateLimited
 
@@ -104,6 +106,23 @@ def cmd_inspect(args, client=None) -> int:
     return inspector.EXIT_CODES[report["verdict"]]
 
 
+def cmd_export(args, client=None) -> int:
+    """ZIP for manual upload. Exit: 0 exported, 1 needs --accept-review, 2 blocked, 3 refused/error."""
+    try:
+        result = exporter.export(args.target, args.out, client=client, accept_review=args.accept_review)
+    except exporter.ExportRefused as exc:
+        print(f"not exported: {exc}", file=sys.stderr)
+        return exc.code
+    except (inspector.InspectError, DiscoveryError, RateLimited) as exc:
+        print(f"export failed: {exc}", file=sys.stderr)
+        return 3
+    print(f"exported {result['name']} ({result['files']} files, verdict {result['verdict']})")
+    print(f"  zip:    {result['zip']}")
+    print(f"  report: {result['report']}")
+    print("Upload it yourself (see docs/EXPORT.md). Static inspection only. Not proof of safety.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python3 -m intel", description=__doc__.splitlines()[0])
     ap.add_argument("--index", type=Path, default=ROOT / "index" / "skills.json")
@@ -127,6 +146,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("inspect", help="Trust Report for one skill, before you install it")
     p.add_argument("target", help="GitHub link to a skill folder or SKILL.md, or OWNER/REPO")
     p.add_argument("--json", action="store_true", help="print the report as JSON")
+    p = sub.add_parser("export", help="ZIP of one inspected skill, for manual upload")
+    p.add_argument("target", help="GitHub link to a skill folder or SKILL.md, or OWNER/REPO")
+    p.add_argument("--out", type=Path, default=Path.cwd(), help="output folder (default: current folder)")
+    p.add_argument("--accept-review", action="store_true",
+                   help="export a NEEDS_REVIEW skill after you have read its Trust Report")
     return ap
 
 
@@ -136,6 +160,8 @@ def main(argv=None, client=None) -> int:
         return cmd_discover(args, client)
     if args.cmd == "inspect":
         return cmd_inspect(args, client)
+    if args.cmd == "export":
+        return cmd_export(args, client)
     if args.cmd == "run":
         rc = cmd_discover(args, client)
         return rc or cmd_graph(args) or cmd_directory(args)

@@ -89,8 +89,12 @@ def _sha256(text: str) -> str:
 
 def inspect(target: str, client: GitHubClient | None = None, now: datetime | None = None) -> dict:
     """Fetch one skill at one commit, analyze it and return the Trust Report."""
+    return build_report(fetch_skill(target, client), now)
+
+
+def fetch_skill(target: str, client: GitHubClient | None = None):
+    """Fetch exactly one skill (a RawSkill) at one commit, from a link or OWNER/REPO."""
     client = client or GitHubClient()
-    now = now or datetime.now(timezone.utc)
     full, ref, path = parse_target(target)
     repo = client.repo(full)
     if path is None:
@@ -106,7 +110,12 @@ def inspect(target: str, client: GitHubClient | None = None, now: datetime | Non
     if not raws:
         where = f"folder {path!r}" if path else "the repository"
         raise InspectError(f"no readable SKILL.md found in {where} of {full}")
-    raw = raws[0]
+    return raws[0]
+
+
+def build_report(raw, now: datetime | None = None) -> dict:
+    """The Trust Report for a fetched skill."""
+    now = now or datetime.now(timezone.utc)
     rec = analyze.analyze(raw, now=now)
     sec = rec["security"]
     fields, _, _ = analyze.lenient_frontmatter(raw.skill_md)

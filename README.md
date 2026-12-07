@@ -29,6 +29,14 @@ Add `--json` for machine-readable output. The exit code is 0, 1 or 2 for the thr
 
 > **Static inspection only. Not proof of safety.** Always read a skill before you install it.
 
+### Export for Claude.ai or ChatGPT
+
+```bash
+python3 -m intel export https://github.com/anthropics/skills/tree/main/skills/pdf --out ~/Downloads
+```
+
+This writes a ZIP of the exact inspected files, plus its Trust Report, for you to **upload manually**. Blocked skills, and skills with files that could not be scanned, are never exported. See [docs/EXPORT.md](docs/EXPORT.md).
+
 ## Why it's different
 
 Most skill collections tell an agent *what to say*. REALITY OS skills make the agent **prove what it says**:
