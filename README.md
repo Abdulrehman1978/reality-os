@@ -37,15 +37,15 @@ A skill is just a folder. Copy it to the folder your agent reads:
 cp -R skills/scam-check ~/.claude/skills/
 ```
 
-The paths below come from vendor docs or third-party docs, as marked. They are **not yet tested by us**; Phase 7 will test each one.
+The paths below are based on the linked vendor docs. The Cursor, Copilot CLI, and Gemini CLI entries were checked against those docs on **2026-12-07**. This is a documentation check, not an installation test; Phase 7 will test these agents.
 
 | Agent | Project folder | User folder | Source |
 |---|---|---|---|
 | Claude Code | `.claude/skills/` | `~/.claude/skills/` | Anthropic docs |
 | OpenAI Codex | `.agents/skills/` | `~/.agents/skills/` | [Codex docs](https://learn.chatgpt.com/docs/build-skills.md) |
-| Cursor | `.cursor/skills/` | `~/.cursor/skills/` | third-party |
-| GitHub Copilot | `.github/skills/` | `~/.copilot/skills/` | third-party |
-| Gemini CLI | `.gemini/skills/` | `~/.gemini/skills/` | third-party |
+| Cursor (Grok Build desktop) | `.cursor/skills/`, `.agents/skills/` | `~/.cursor/skills/`, `~/.agents/skills/` | [Grok Build desktop docs](https://docs.grok.com/build/agents-window/skills) |
+| GitHub Copilot CLI | `.github/skills/`, `.claude/skills/`, `.agents/skills/` | `~/.copilot/skills/`, `~/.agents/skills/` | [GitHub Copilot CLI docs](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
+| Gemini CLI | `.gemini/skills/`, `.agents/skills/` | `~/.gemini/skills/`, `~/.agents/skills/` | [Gemini CLI docs](https://geminicli.com/docs/cli/skills/) |
 
 ## Skills Intelligence Network (prototype)
 
