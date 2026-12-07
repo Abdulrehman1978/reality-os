@@ -6,6 +6,7 @@
     python3 -m intel directory
     python3 -m intel approve "<skill id>" --reviewer "Name" --note "why it is safe"
     python3 -m intel run --query "topic:agent-skills" --max-repos 5   # discover+graph+directory
+    python3 -m intel inspect https://github.com/OWNER/REPO/tree/main/skills/NAME [--json]
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from pathlib import Path
 from . import analyze as analysis
 from . import compose as composer
 from . import directory, graph, store
-from .github import GitHubClient, RateLimited
+from . import inspect as inspector
+from .github import DiscoveryError, GitHubClient, RateLimited
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -88,6 +90,20 @@ def cmd_approve(args) -> int:
     return 0
 
 
+def cmd_inspect(args, client=None) -> int:
+    """Trust Report for one skill. Exit: 0 no known issues, 1 needs review, 2 blocked, 3 error."""
+    try:
+        report = inspector.inspect(args.target, client=client)
+    except (inspector.InspectError, DiscoveryError, RateLimited) as exc:
+        print(f"inspect failed: {exc}", file=sys.stderr)
+        return 3
+    if args.json:
+        print(json.dumps(report, indent=1, ensure_ascii=False))
+    else:
+        print(inspector.render_text(report), end="")
+    return inspector.EXIT_CODES[report["verdict"]]
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python3 -m intel", description=__doc__.splitlines()[0])
     ap.add_argument("--index", type=Path, default=ROOT / "index" / "skills.json")
@@ -108,6 +124,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("skill_id")
     p.add_argument("--reviewer", required=True)
     p.add_argument("--note", default="")
+    p = sub.add_parser("inspect", help="Trust Report for one skill, before you install it")
+    p.add_argument("target", help="GitHub link to a skill folder or SKILL.md, or OWNER/REPO")
+    p.add_argument("--json", action="store_true", help="print the report as JSON")
     return ap
 
 
@@ -115,6 +134,8 @@ def main(argv=None, client=None) -> int:
     args = build_parser().parse_args(argv)
     if args.cmd == "discover":
         return cmd_discover(args, client)
+    if args.cmd == "inspect":
+        return cmd_inspect(args, client)
     if args.cmd == "run":
         rc = cmd_discover(args, client)
         return rc or cmd_graph(args) or cmd_directory(args)

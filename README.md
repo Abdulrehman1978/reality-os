@@ -8,6 +8,27 @@ Open-source [Agent Skills](https://agentskills.io) for real-life problems: scams
 >
 > **Contributors welcome.** Read [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labeled `good first issue`.
 
+## Inspect a skill before you install it
+
+Found a skill on GitHub? See exactly what it is before you give it to your AI agent:
+
+```bash
+python3 -m intel inspect https://github.com/anthropics/skills/tree/main/skills/pdf
+```
+
+The **Trust Report** shows:
+- the exact commit everything was read from, and a pinned link;
+- the license;
+- every file with its hash, and any file that could not be scanned;
+- what the skill can make an agent do (scripts, commands that run when it loads, hooks, tool permissions);
+- security findings and quality checks;
+- which agents would load it from each install folder;
+- a verdict: `NO_KNOWN_ISSUES`, `NEEDS_REVIEW` or `BLOCKED`.
+
+Add `--json` for machine-readable output. The exit code is 0, 1 or 2 for the three verdicts (3 on error), so you can use it in scripts and CI. Nothing is installed and nothing is executed.
+
+> **Static inspection only. Not proof of safety.** Always read a skill before you install it.
+
 ## Why it's different
 
 Most skill collections tell an agent *what to say*. REALITY OS skills make the agent **prove what it says**:
@@ -46,6 +67,8 @@ The paths below are based on the linked vendor docs. The Cursor, Copilot CLI, an
 | Cursor (Grok Build desktop) | `.cursor/skills/`, `.agents/skills/` | `~/.cursor/skills/`, `~/.agents/skills/` | [Grok Build desktop docs](https://docs.grok.com/build/agents-window/skills) |
 | GitHub Copilot CLI | `.github/skills/`, `.claude/skills/`, `.agents/skills/` | `~/.copilot/skills/`, `~/.agents/skills/` | [GitHub Copilot CLI docs](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
 | Gemini CLI | `.gemini/skills/`, `.agents/skills/` | `~/.gemini/skills/`, `~/.agents/skills/` | [Gemini CLI docs](https://geminicli.com/docs/cli/skills/) |
+
+Note: the Gemini CLI page states that Gemini CLI was replaced by Antigravity CLI on 2026-06-18 for some account types (checked 2026-12-08).
 
 ## Skills Intelligence Network (prototype)
 

@@ -58,6 +58,7 @@ class RawSkill:
     repo_meta: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
     commit: str = ""  # the one commit SHA every file of this skill was read from
+    listing: dict = field(default_factory=dict)  # every file in the skill (rel path -> git blob SHA, size)
 
     @property
     def id(self) -> str:
@@ -191,10 +192,26 @@ class GitHubClient:
         _check_repo(full_name)
         return self._api(f"/repos/{full_name}")
 
-    def skills_in_repo(self, repo: dict, max_skills: int = 50) -> list[RawSkill]:
+    def list_skill_folders(self, repo: dict, ref: str | None = None) -> tuple[str, list[str]]:
+        """(commit SHA, folders that contain a SKILL.md) without downloading any file."""
         full = repo["full_name"]
         _check_repo(full)
-        branch = repo.get("default_branch") or "main"
+        commit, tree_sha = self.resolve_commit(full, ref or repo.get("default_branch") or "main")
+        tree = self._api(f"/repos/{full}/git/trees/{tree_sha}", {"recursive": "1"})
+        folders = sorted(posixpath.dirname(e["path"]) for e in tree.get("tree", [])
+                         if e.get("type") == "blob" and posixpath.basename(e["path"]) == "SKILL.md")
+        return commit, folders
+
+    def skills_in_repo(self, repo: dict, max_skills: int = 50, ref: str | None = None,
+                       skill_path: str | None = None) -> list[RawSkill]:
+        """Skills in a repository at one commit.
+
+        ref: branch, tag or commit SHA (default: the default branch).
+        skill_path: only the skill in this folder ("" for the repository root).
+        """
+        full = repo["full_name"]
+        _check_repo(full)
+        branch = ref or repo.get("default_branch") or "main"
         # Pin everything to one commit: a push during the scan cannot mix versions.
         commit, tree_sha = self.resolve_commit(full, branch)
         tree = self._api(f"/repos/{full}/git/trees/{tree_sha}", {"recursive": "1"})
@@ -209,6 +226,9 @@ class GitHubClient:
         repo_warnings = ["tree truncated by GitHub; some skills may be missing"] if tree.get("truncated") else []
         out = []
         skill_paths = sorted(p for p in blobs if posixpath.basename(p) == "SKILL.md")
+        if skill_path is not None:
+            wanted = posixpath.join(skill_path.strip("/"), "SKILL.md") if skill_path.strip("/") else "SKILL.md"
+            skill_paths = [p for p in skill_paths if p == wanted]
         for md_path in skill_paths[:max_skills]:
             entry = blobs[md_path]
             if entry.get("size", 0) > MAX_SKILL_MD_BYTES:
@@ -225,6 +245,9 @@ class GitHubClient:
                            path=skill_dir, skill_md=text, blob_sha=entry.get("sha", ""),
                            files=files, repo_meta=meta, warnings=list(repo_warnings),
                            commit=commit)
+            raw.listing = {rel: {"git_blob_sha": blobs[prefix + rel].get("sha", ""),
+                                 "size": blobs[prefix + rel].get("size", 0)} for rel in all_files}
+            raw.listing["SKILL.md"] = {"git_blob_sha": entry.get("sha", ""), "size": entry.get("size", 0)}
             if tree.get("truncated"):
                 raw.unscanned["(file list)"] = "GitHub truncated the file list; some files were not seen"
             for rel in all_files[MAX_FILES_PER_SKILL:]:
