@@ -44,7 +44,7 @@ def _eligibility(rec: dict) -> str | None:
     if rec["security"]["risk"] == "blocked":
         return "blocked by security analysis"
     if rec.get("requires_approval") and rec.get("trust") != "approved":
-        return "needs human approval (high security risk)"
+        return "needs human approval (high security risk or files not scanned)"
     if rec.get("maintenance") == "archived":
         return "repository archived"
     return None

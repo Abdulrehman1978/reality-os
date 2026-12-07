@@ -27,11 +27,9 @@ RAW = "https://raw.githubusercontent.com"
 USER_AGENT = "reality-os-intel/0.1"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", ".rb", ".ps1", ".pl"}
-DEP_FILES = {"requirements.txt", "package.json", "pyproject.toml", "Gemfile", "go.mod"}
 MAX_SKILL_MD_BYTES = 200_000
 MAX_TEXT_BYTES = 100_000
-MAX_TEXTS_PER_SKILL = 12
+MAX_FILES_PER_SKILL = 500
 
 # transport(url, headers) -> (status, headers, body). Injected in tests.
 Transport = Callable[[str, dict], "tuple[int, dict, bytes]"]
@@ -55,7 +53,8 @@ class RawSkill:
     skill_md: str
     blob_sha: str
     files: list = field(default_factory=list)  # paths relative to the skill directory
-    texts: dict = field(default_factory=dict)  # scripts and dependency files (rel path -> text)
+    texts: dict = field(default_factory=dict)  # every scanned text file (rel path -> text)
+    unscanned: dict = field(default_factory=dict)  # files that could not be scanned (rel path -> reason)
     repo_meta: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
     commit: str = ""  # the one commit SHA every file of this skill was read from
@@ -146,25 +145,31 @@ class GitHubClient:
                               "Try later or set GITHUB_TOKEN.")
         self.sleep(max(wait, 0))
 
-    def _raw(self, repo: str, commit: str, path: str, limit: int,
-             expected_sha: str | None = None) -> str | None:
-        """Download one file at an exact commit.
+    def _fetch(self, repo: str, commit: str, path: str, limit: int,
+               expected_sha: str | None = None) -> tuple[str | None, str | None]:
+        """Download one file at an exact commit. Returns (text, None) or (None, reason).
 
-        Returns None if the download fails, is too large, is not UTF-8, or does
-        not match the blob SHA listed in that commit's tree.
+        Fails if the download fails, is too large, does not match the blob SHA
+        listed in that commit's tree, or is not UTF-8 text.
         """
         if not SHA_RE.match(commit):
             raise DiscoveryError(f"refusing to fetch {path!r}: not a commit SHA: {commit!r}")
         url = f"{RAW}/{repo}/{commit}/{urllib.parse.quote(path)}"
         status, _, body = self.transport(url, {"User-Agent": USER_AGENT})
-        if status != 200 or len(body) > limit:
-            return None
+        if status != 200:
+            return None, f"could not be fetched (HTTP {status})"
+        if len(body) > limit:
+            return None, f"too large to scan (over {limit} bytes)"
         if expected_sha and git_blob_sha(body) != expected_sha:
-            return None
+            return None, "did not match the commit (blob SHA mismatch)"
         try:
-            return body.decode("utf-8")
+            return body.decode("utf-8"), None
         except UnicodeDecodeError:
-            return None
+            return None, "not UTF-8 text (binary or unknown format)"
+
+    def _raw(self, repo: str, commit: str, path: str, limit: int,
+             expected_sha: str | None = None) -> str | None:
+        return self._fetch(repo, commit, path, limit, expected_sha)[0]
 
     def resolve_commit(self, full_name: str, ref: str) -> tuple[str, str]:
         """Turn a branch, tag or SHA into (commit SHA, tree SHA), once per scan."""
@@ -213,28 +218,28 @@ class GitHubClient:
                 continue
             skill_dir = posixpath.dirname(md_path)
             prefix = skill_dir + "/" if skill_dir else ""
-            files = sorted(p[len(prefix):] for p in blobs
-                           if p.startswith(prefix) and p != md_path)[:500]
+            all_files = sorted(p[len(prefix):] for p in blobs
+                               if p.startswith(prefix) and p != md_path)
+            files = all_files[:MAX_FILES_PER_SKILL]
             raw = RawSkill(source="github", repo=full, owner=full.split("/")[0], branch=branch,
                            path=skill_dir, skill_md=text, blob_sha=entry.get("sha", ""),
                            files=files, repo_meta=meta, warnings=list(repo_warnings),
                            commit=commit)
+            if tree.get("truncated"):
+                raw.unscanned["(file list)"] = "GitHub truncated the file list; some files were not seen"
+            for rel in all_files[MAX_FILES_PER_SKILL:]:
+                raw.unscanned[rel] = f"over the {MAX_FILES_PER_SKILL}-file limit"
+            # Every file at every depth is fetched and scanned (references/, assets/, ...).
             for rel in files:
-                if len(raw.texts) >= MAX_TEXTS_PER_SKILL:
-                    raw.warnings.append("more script files than analyzed")
-                    break
-                is_script = rel.startswith("scripts/") and posixpath.splitext(rel)[1] in SCRIPT_EXT
-                if not (is_script or posixpath.basename(rel) in DEP_FILES):
+                listed = blobs[prefix + rel]
+                if listed.get("size", 0) > MAX_TEXT_BYTES:
+                    raw.unscanned[rel] = f"too large to scan (over {MAX_TEXT_BYTES} bytes)"
                     continue
-                if blobs[prefix + rel].get("size", 0) > MAX_TEXT_BYTES:
-                    raw.warnings.append(f"{rel} too large to analyze")
-                    continue
-                body = self._raw(full, commit, prefix + rel, MAX_TEXT_BYTES,
-                                 blobs[prefix + rel].get("sha"))
+                body, reason = self._fetch(full, commit, prefix + rel, MAX_TEXT_BYTES, listed.get("sha"))
                 if body is not None:
                     raw.texts[rel] = body
                 else:
-                    raw.warnings.append(f"{rel} could not be fetched or did not match the commit")
+                    raw.unscanned[rel] = reason
             out.append(raw)
         return out
 
