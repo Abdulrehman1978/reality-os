@@ -80,6 +80,24 @@ RISK_ORDER = ["low", "medium", "high", "blocked"]
 SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".fish", ".js", ".mjs", ".cjs", ".ts", ".rb",
               ".ps1", ".pl", ".php", ".bat", ".cmd"}
 SAFETY_NOTE = "Static inspection only. Not proof of safety."
+# Claude Code runs !`command` lines in a skill before the model sees the content.
+LOAD_COMMAND_RE = re.compile(r"!`([^`\n]+)`")
+
+
+def capabilities(skill_md: str, texts: dict, fields: dict) -> dict:
+    """What a skill can make an agent do, as declared or visible in its files."""
+    commands = []
+    for name, text in {"SKILL.md": skill_md, **texts}.items():
+        if name == "SKILL.md" or name.lower().endswith((".md", ".markdown")):
+            commands += [{"file": name, "command": m.group(1).strip()[:120]}
+                         for m in LOAD_COMMAND_RE.finditer(text)]
+    hooks = fields.get("hooks")
+    return {
+        "load_time_commands": commands,
+        "hooks": bool(hooks) and hooks not in ("[]", "{}", "null", "~"),
+        "allowed_tools": str(fields.get("allowed-tools") or "") or None,
+        "scripts": sorted(n for n, t in texts.items() if is_script(n, t)),
+    }
 
 
 def is_script(path: str, text: str = "") -> bool:
@@ -223,6 +241,12 @@ def security_scan(skill_md: str, texts: dict, fields: dict) -> tuple[str, list[d
     tools = str(fields.get("allowed-tools", ""))
     if re.search(r"(^|\s)Bash(\(\*\))?(\s|$)", tools):
         add("SE013", "medium", "SKILL.md", "allowed-tools grants unrestricted shell")
+    caps = capabilities(skill_md, texts, fields)
+    for c in caps["load_time_commands"]:
+        add("SE015", "high", c["file"],
+            f"runs a shell command when the skill loads: {c['command'][:60]!r}")
+    if caps["hooks"]:
+        add("SE016", "high", "SKILL.md", "declares hooks (commands that run on agent events)")
     risk = max((f["risk"] for f in findings), key=RISK_ORDER.index, default="low")
     return risk, findings
 
@@ -323,7 +347,8 @@ def analyze(raw, now: datetime | None = None) -> dict:
         "spec": spec, "quality": quality(spec, desc, body, raw.files, maint, lic_class),
         "maintenance": maint, "dependencies": deps,
         "security": {"risk": risk, "findings": findings, "coverage": coverage,
-                     "verdict": result, "note": SAFETY_NOTE},
+                     "verdict": result, "note": SAFETY_NOTE,
+                     "capabilities": capabilities(raw.skill_md, raw.texts, fields)},
         "trust": "untrusted",
         "requires_approval": risk in ("high", "blocked") or not coverage["complete"],
         "directives": [list(d) for d in directives[:40]],
