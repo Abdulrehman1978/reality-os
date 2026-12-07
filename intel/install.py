@@ -32,6 +32,7 @@ from pathlib import Path
 
 from . import export as exporter
 from . import inspect as inspector
+from . import registry
 
 STAGING_PREFIX = ".reality-os-staging-"
 RESERVED_NAMES = {"synced"}  # ~/.claude/skills/synced/ is managed by Claude.ai sync
@@ -117,14 +118,22 @@ def verify_tree(root: Path, files: dict) -> None:
 
 def install(target: str, scope: str = "user", client=None, home: Path | None = None,
             project_dir: Path | None = None, accept_review: bool = False, confirm=None,
-            approve_tools: str | None = None, now: datetime | None = None) -> dict:
+            approve_tools: str | None = None, now: datetime | None = None,
+            state: Path | None = None) -> dict:
     """Inspect, check every rule, ask for confirmation, then install. Returns a summary.
 
     confirm: a callable(summary: dict) -> str returning what the user typed, or a string.
+    state: the REALITY OS state folder (default ~/.reality-os); the install is recorded
+    there with a byte-exact backup (issue #18).
     """
     if os.name == "nt":
         raise InstallRefused("install is not supported on Windows yet (see ROADMAP)")
     now = now or datetime.now(timezone.utc)
+    state = state or registry.state_dir(home)
+    try:
+        registry.load(state)  # an unreadable record stops everything before anything is written
+    except registry.RegistryError as exc:
+        raise InstallRefused(str(exc)) from None
     raw = inspector.fetch_skill(target, client)
     report = inspector.build_report(raw, now)
     name, files = exporter.plan(raw, report, accept_review)
@@ -146,6 +155,11 @@ def install(target: str, scope: str = "user", client=None, home: Path | None = N
     final = parent / name
     if os.path.lexists(final):
         raise InstallRefused(f"{final} already exists; remove it yourself or choose another scope")
+    key = registry.version_key(raw.commit, files)
+    try:
+        backup_path = registry.backup(state, name, key, files, _write_tree, verify_tree)
+    except (OSError, InstallRefused) as exc:
+        raise InstallRefused(f"could not back up this version, so nothing was installed: {exc}") from None
     staging = parent / (STAGING_PREFIX + secrets.token_hex(8))
     os.mkdir(staging, 0o755)
     try:
@@ -160,8 +174,13 @@ def install(target: str, scope: str = "user", client=None, home: Path | None = N
         raise
     try:
         verify_tree(final, files)
-    except InstallRefused:
+        registry.record(state, registry.entry(
+            name=name, agent="claude-code", scope=scope, path=final, raw=raw, report=report,
+            files=files, backup_path=backup_path, key=key, now=now))
+    except (InstallRefused, registry.RegistryError, OSError) as exc:
         shutil.rmtree(final)
-        raise
+        raise InstallRefused(f"install undone: {exc}") from None
     summary["installed"] = str(final)
+    summary["record"] = str(state / registry.RECORD)
+    summary["backup"] = str(backup_path)
     return summary

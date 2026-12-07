@@ -165,6 +165,7 @@ def cmd_install(args, client=None, ask=input) -> int:
         print(f"install failed: {exc}", file=sys.stderr)
         return 3
     print(f"installed {result['name']} at {result['installed']}")
+    print(f"  recorded in {result['record']}; backup at {result['backup']}")
     return 0
 
 
