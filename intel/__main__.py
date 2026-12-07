@@ -144,7 +144,7 @@ def _print_install_summary(s: dict) -> None:
 
 
 def cmd_install(args, client=None, ask=input) -> int:
-    """Install for Claude Code. Exit: 0 installed, 1 needs --accept-review, 2 blocked, 3 refused/error."""
+    """Install one inspected skill. Exit: 0 installed, 1 needs --accept-review, 2 blocked, 3 refused/error."""
     def confirm(summary):
         _print_install_summary(summary)
         if args.confirm is not None:
@@ -157,7 +157,8 @@ def cmd_install(args, client=None, ask=input) -> int:
     try:
         result = installer.install(args.target, scope=args.scope, client=client,
                                    project_dir=args.project_dir, accept_review=args.accept_review,
-                                   confirm=confirm, approve_tools=args.approve_tools)
+                                   confirm=confirm, approve_tools=args.approve_tools,
+                                   agent=args.agent)
     except exporter.ExportRefused as exc:
         print(f"not installed: {exc}", file=sys.stderr)
         return exc.code
@@ -199,11 +200,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", type=Path, default=Path.cwd(), help="output folder (default: current folder)")
     p.add_argument("--accept-review", action="store_true",
                    help="export a NEEDS_REVIEW skill after you have read its Trust Report")
-    p = sub.add_parser("install", help="install one inspected skill for Claude Code, after confirmation")
+    p = sub.add_parser("install", help="install one inspected skill after confirmation")
     p.add_argument("target", help="GitHub link to a skill folder or SKILL.md, or OWNER/REPO")
-    p.add_argument("--agent", choices=["claude-code"], default="claude-code")
+    p.add_argument("--agent", choices=["claude-code", "agents"], default="claude-code",
+                   help="claude-code: .claude/skills/  agents: .agents/skills/ (Codex, Gemini CLI, Copilot CLI, Grok Build)")
     p.add_argument("--scope", choices=["user", "project"], default="user",
-                   help="user: ~/.claude/skills/  project: <project-dir>/.claude/skills/")
+                   help="user: ~/.<agent>/skills/  project: <project-dir>/.<agent>/skills/")
     p.add_argument("--project-dir", type=Path, default=None, help="project folder (default: current folder)")
     p.add_argument("--accept-review", action="store_true",
                    help="install a NEEDS_REVIEW skill after you have read its Trust Report")
