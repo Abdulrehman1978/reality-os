@@ -20,6 +20,7 @@ sys.path.insert(0, str(REPO))
 from intel import analyze, compose, directory, graph, store  # noqa: E402
 from intel import export as export_mod  # noqa: E402
 from intel import inspect as inspect_mod  # noqa: E402
+from intel import install as install_mod  # noqa: E402
 from intel.__main__ import main as cli  # noqa: E402
 from intel.github import DiscoveryError, GitHubClient, RateLimited  # noqa: E402
 
@@ -615,6 +616,133 @@ class TestExport(unittest.TestCase):
                                FakeGitHub(SCAN_REPO))
         self.assertEqual(3, code)
         self.assertIn("not exported", err)
+
+
+TOOLS_REPO = {
+    "tools/skills": {
+        "meta": dict(SCAN_REPO["scan/deep"]["meta"], full_name="tools/skills"),
+        "files": {
+            "skills/reader/SKILL.md": md("reader", "Reads files. Use when testing.", "## Examples\nx\n",
+                                         extra="allowed-tools: Read Grep\n"),
+            "skills/synced/SKILL.md": md("synced", "Reserved name. Use when testing."),
+        },
+    },
+}
+
+
+@unittest.skipIf(os.name == "nt", "install is not supported on Windows yet")
+class TestInstall(unittest.TestCase):
+    """Issue #6: install for Claude Code: copy, confirm, never through symlinks, verify."""
+
+    BASE = "https://github.com/scan/deep/tree/main/skills/"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.home = self.tmp / "home"
+        self.home.mkdir()
+
+    def install(self, target, repos=SCAN_REPO, **kw):
+        kw.setdefault("confirm", target.rstrip("/").split("/")[-1])
+        return install_mod.install(target, client=client(FakeGitHub(repos)), home=self.home, now=NOW, **kw)
+
+    def test_user_scope_installs_exactly_the_inspected_files(self):
+        res = self.install(self.BASE + "clean")
+        dest = self.home / ".claude" / "skills" / "clean"
+        self.assertEqual(str(dest), res["installed"])
+        files = SCAN_REPO["scan/deep"]["files"]
+        found = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
+        self.assertEqual(["SKILL.md", "assets/template.txt", "references/guide.md"], found)
+        for rel in found:
+            self.assertEqual(as_bytes(files["skills/clean/" + rel]), (dest / rel).read_bytes())
+            self.assertEqual(0, (dest / rel).stat().st_mode & 0o111)
+        self.assertFalse([p for p in dest.parent.iterdir() if p.name.startswith(install_mod.STAGING_PREFIX)])
+        self.assertIn("Claude Code", res["reach"])
+
+    def test_project_scope(self):
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        res = self.install(self.BASE + "clean", scope="project", project_dir=proj)
+        self.assertTrue((proj / ".claude" / "skills" / "clean" / "SKILL.md").is_file())
+        self.assertIn("GitHub Copilot CLI", res["reach"])
+
+    def test_wrong_confirmation_writes_nothing(self):
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(self.BASE + "clean", confirm="yes")
+        self.assertFalse((self.home / ".claude").exists())
+
+    def test_existing_skill_is_not_replaced(self):
+        dest = self.home / ".claude" / "skills" / "clean"
+        dest.mkdir(parents=True)
+        (dest / "mine.txt").write_text("keep")
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(self.BASE + "clean")
+        self.assertEqual(["mine.txt"], [p.name for p in dest.iterdir()])
+
+    def test_symlinked_folders_on_the_path_are_refused(self):
+        real = self.tmp / "elsewhere"
+        real.mkdir()
+        (self.home / ".claude").symlink_to(real, target_is_directory=True)
+        with self.assertRaises(install_mod.InstallRefused) as ctx:
+            self.install(self.BASE + "clean")
+        self.assertIn("symlink", str(ctx.exception))
+        self.assertEqual([], list(real.iterdir()))
+        (self.home / ".claude").unlink()
+        (self.home / ".claude").mkdir()
+        (self.home / ".claude" / "skills").symlink_to(real, target_is_directory=True)
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(self.BASE + "clean")
+        self.assertEqual([], list(real.iterdir()))
+
+    def test_reserved_synced_name_is_refused(self):
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install("https://github.com/tools/skills/tree/main/skills/synced", repos=TOOLS_REPO)
+
+    def test_tool_permissions_need_exact_approval(self):
+        target = "https://github.com/tools/skills/tree/main/skills/reader"
+        for wrong in (None, "Read"):
+            with self.assertRaises(install_mod.InstallRefused) as ctx:
+                self.install(target, repos=TOOLS_REPO, approve_tools=wrong)
+            self.assertIn("Read Grep", str(ctx.exception))
+        self.assertIn("installed", self.install(target, repos=TOOLS_REPO, approve_tools="Read Grep"))
+
+    def test_export_rules_apply(self):
+        cases = {"deep": 2, "net": 1, "pic": 3}
+        for name, code in cases.items():
+            with self.assertRaises(install_mod.exporter.ExportRefused, msg=name) as ctx:
+                self.install(self.BASE + name)
+            self.assertEqual(code, ctx.exception.code, name)
+        self.assertIn("installed", self.install(self.BASE + "net", accept_review=True))
+
+    def test_verify_tree_catches_extras_exec_bits_and_links(self):
+        files = {"SKILL.md": b"x", "a/b.md": b"y"}
+        for tamper in ("extra", "exec", "link", "changed"):
+            root = self.tmp / tamper
+            root.mkdir()
+            install_mod._write_tree(root, files)
+            if tamper == "extra":
+                (root / "a" / "evil.sh").write_text("x")
+            elif tamper == "exec":
+                (root / "SKILL.md").chmod(0o755)
+            elif tamper == "link":
+                (root / "a" / "lnk").symlink_to(root / "SKILL.md")
+            else:
+                (root / "a" / "b.md").write_bytes(b"z")
+            with self.assertRaises(install_mod.InstallRefused, msg=tamper):
+                install_mod.verify_tree(root, files)
+
+    def test_cli_confirm_flag_and_no_terminal(self):
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        argv = ["install", self.BASE + "clean", "--scope", "project", "--project-dir", str(proj)]
+        with mock.patch("sys.stdin.isatty", return_value=False):
+            code, _, err = run_cli(argv, FakeGitHub(SCAN_REPO))
+        self.assertEqual(3, code)
+        self.assertIn("not confirmed", err)
+        code, out, _ = run_cli(argv + ["--confirm", "clean"], FakeGitHub(SCAN_REPO))
+        self.assertEqual(0, code)
+        self.assertIn("also read by", out)
+        self.assertTrue((proj / ".claude" / "skills" / "clean" / "SKILL.md").is_file())
 
 
 class TestAnalysis(unittest.TestCase):

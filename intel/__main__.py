@@ -8,6 +8,7 @@
     python3 -m intel run --query "topic:agent-skills" --max-repos 5   # discover+graph+directory
     python3 -m intel inspect https://github.com/OWNER/REPO/tree/main/skills/NAME [--json]
     python3 -m intel export  https://github.com/OWNER/REPO/tree/main/skills/NAME [--out DIR]
+    python3 -m intel install https://github.com/OWNER/REPO/tree/main/skills/NAME --scope user
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from . import analyze as analysis
 from . import compose as composer
 from . import directory, graph, store
 from . import export as exporter
+from . import install as installer
 from . import inspect as inspector
 from .github import DiscoveryError, GitHubClient, RateLimited
 
@@ -123,6 +125,48 @@ def cmd_export(args, client=None) -> int:
     return 0
 
 
+def _print_install_summary(s: dict) -> None:
+    caps = s["capabilities"]
+    print(f"About to install {s['name']} (commit {s['commit'][:12]}, verdict {s['verdict']})")
+    print(f"  into:   {s['destination']}")
+    print(f"  {s['files']} files, copied (not linked). Nothing will be executed by REALITY OS.")
+    print(f"  This folder is also read by: {', '.join(s['reach'])}")
+    if caps["scripts"]:
+        print(f"  It contains {len(caps['scripts'])} script(s); an agent may run them with its own permissions.")
+    if caps["load_time_commands"]:
+        print(f"  It runs {len(caps['load_time_commands'])} shell command(s) when it loads.")
+    if caps["hooks"]:
+        print("  It declares hooks (commands that run on agent events).")
+    if caps["allowed_tools"]:
+        print(f"  It asks for tool permissions: {caps['allowed_tools']}")
+    print(f"  {s['note']}")
+
+
+def cmd_install(args, client=None, ask=input) -> int:
+    """Install for Claude Code. Exit: 0 installed, 1 needs --accept-review, 2 blocked, 3 refused/error."""
+    def confirm(summary):
+        _print_install_summary(summary)
+        if args.confirm is not None:
+            return args.confirm
+        if not sys.stdin.isatty():
+            print("no terminal to confirm in; pass --confirm NAME", file=sys.stderr)
+            return ""
+        return ask(f"Type the skill name ({summary['name']}) to install it: ")
+
+    try:
+        result = installer.install(args.target, scope=args.scope, client=client,
+                                   project_dir=args.project_dir, accept_review=args.accept_review,
+                                   confirm=confirm, approve_tools=args.approve_tools)
+    except exporter.ExportRefused as exc:
+        print(f"not installed: {exc}", file=sys.stderr)
+        return exc.code
+    except (inspector.InspectError, DiscoveryError, RateLimited, OSError) as exc:
+        print(f"install failed: {exc}", file=sys.stderr)
+        return 3
+    print(f"installed {result['name']} at {result['installed']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="python3 -m intel", description=__doc__.splitlines()[0])
     ap.add_argument("--index", type=Path, default=ROOT / "index" / "skills.json")
@@ -151,6 +195,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", type=Path, default=Path.cwd(), help="output folder (default: current folder)")
     p.add_argument("--accept-review", action="store_true",
                    help="export a NEEDS_REVIEW skill after you have read its Trust Report")
+    p = sub.add_parser("install", help="install one inspected skill for Claude Code, after confirmation")
+    p.add_argument("target", help="GitHub link to a skill folder or SKILL.md, or OWNER/REPO")
+    p.add_argument("--agent", choices=["claude-code"], default="claude-code")
+    p.add_argument("--scope", choices=["user", "project"], default="user",
+                   help="user: ~/.claude/skills/  project: <project-dir>/.claude/skills/")
+    p.add_argument("--project-dir", type=Path, default=None, help="project folder (default: current folder)")
+    p.add_argument("--accept-review", action="store_true",
+                   help="install a NEEDS_REVIEW skill after you have read its Trust Report")
+    p.add_argument("--approve-tools", default=None,
+                   help="repeat the skill's allowed-tools exactly to approve those permissions")
+    p.add_argument("--confirm", default=None, help="the skill name, to confirm without a prompt")
     return ap
 
 
@@ -162,6 +217,8 @@ def main(argv=None, client=None) -> int:
         return cmd_inspect(args, client)
     if args.cmd == "export":
         return cmd_export(args, client)
+    if args.cmd == "install":
+        return cmd_install(args, client)
     if args.cmd == "run":
         rc = cmd_discover(args, client)
         return rc or cmd_graph(args) or cmd_directory(args)
