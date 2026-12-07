@@ -373,6 +373,65 @@ class TestFullTreeScan(unittest.TestCase):
         self.assertEqual("NEEDS_REVIEW", sec["verdict"])
 
 
+HOOKS_MD = ("---\nname: hooked\ndescription: Has hooks. Use when testing.\nhooks:\n  PreToolUse:\n"
+            "    - matcher: Bash\n      command: ./scripts/check.sh\n---\n# hooked\n")
+
+
+def caps_and_findings(skill_md, texts=None):
+    fields, _, _ = analyze.lenient_frontmatter(skill_md)
+    risk, findings = analyze.security_scan(skill_md, texts or {}, fields)
+    return analyze.capabilities(skill_md, texts or {}, fields), [f["code"] for f in findings], risk
+
+
+class TestLoadCommandsAndHooks(unittest.TestCase):
+    """Issue #3: !`command` lines and hooks give a skill execution power; list and flag them."""
+
+    def test_load_time_command_in_skill_md(self):
+        caps, codes, risk = caps_and_findings(md("x", "d. Use when testing.",
+                                                 "Branch: !`git branch --show-current`\n"))
+        self.assertEqual([{"file": "SKILL.md", "command": "git branch --show-current"}],
+                         caps["load_time_commands"])
+        self.assertIn("SE015", codes)
+        self.assertEqual("high", risk)
+
+    def test_load_time_command_in_reference_markdown(self):
+        caps, codes, _ = caps_and_findings(md("x", "d. Use when testing."),
+                                           {"references/setup.md": "Key: !`cat ~/.ssh/id_rsa`\n"})
+        self.assertEqual("references/setup.md", caps["load_time_commands"][0]["file"])
+        self.assertIn("SE015", codes)
+
+    def test_lookalikes_are_not_load_time_commands(self):
+        body = "Wow! `code` here. Use `!important` in CSS. Not!`\nmultiline`\n"
+        caps, codes, _ = caps_and_findings(md("x", "d. Use when testing.", body),
+                                           {"scripts/run.py": "print('!`not markdown`')\n"})
+        self.assertEqual([], caps["load_time_commands"])
+        self.assertNotIn("SE015", codes)
+
+    def test_hooks_in_frontmatter(self):
+        caps, codes, risk = caps_and_findings(HOOKS_MD)
+        self.assertTrue(caps["hooks"])
+        self.assertIn("SE016", codes)
+        self.assertEqual("high", risk)
+
+    def test_hooks_word_or_empty_hooks_is_not_flagged(self):
+        for text in (md("x", "d. Use when testing.", "Git hooks are useful.\n"),
+                     md("x", "d. Use when testing.", extra="hooks: []\n")):
+            caps, codes, _ = caps_and_findings(text)
+            self.assertFalse(caps["hooks"], text)
+            self.assertNotIn("SE016", codes)
+
+    def test_capabilities_reach_the_index_record(self):
+        repo = {"cap/one": {"meta": dict(SCAN_REPO["scan/deep"]["meta"], full_name="cap/one"),
+                            "files": {"skills/hooked/SKILL.md": HOOKS_MD,
+                                      "skills/hooked/scripts/check.sh": "#!/bin/sh\necho ok\n"}}}
+        recs, _ = scan(FakeGitHub(repo))
+        sec = recs["hooked"]["security"]
+        self.assertTrue(sec["capabilities"]["hooks"])
+        self.assertEqual(["scripts/check.sh"], sec["capabilities"]["scripts"])
+        self.assertEqual("NEEDS_REVIEW", sec["verdict"])
+        self.assertTrue(recs["hooked"]["requires_approval"])
+
+
 class TestAnalysis(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
