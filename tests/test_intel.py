@@ -414,6 +414,33 @@ class TestLoadCommandsAndHooks(unittest.TestCase):
         self.assertEqual([], caps["load_time_commands"])
         self.assertNotIn("SE015", codes)
 
+    def test_code_spans_with_bang_are_not_load_time_commands(self):
+        # Real false positives found when auditing installed skills (Dart, Rust, Flutter docs).
+        body = ("**Null safety** — avoid `!`, prefer `?.`/`??`/pattern matching\n"
+                "- Prefer `assert_eq!` over `assert!` for better error messages\n"
+                "Excessive `!` (bang operator) instead of proper null checks `x`\n")
+        caps, codes, _ = caps_and_findings(md("x", "d. Use when testing.", body))
+        self.assertEqual([], caps["load_time_commands"])
+        self.assertNotIn("SE015", codes)
+
+    def test_real_load_time_commands_still_found(self):
+        body = "!`git status`\nBranch: !`git branch --show-current`\n- (!`date`)\n"
+        caps, _, _ = caps_and_findings(md("x", "d. Use when testing.", body))
+        self.assertEqual(["git status", "git branch --show-current", "date"],
+                         [c["command"] for c in caps["load_time_commands"]])
+
+    def test_env_variables_are_not_credential_files(self):
+        # Real false positives found when auditing installed skills.
+        script = ("const env = context.env || process.env;\nconst cwd = process.env.HOME;\n"
+                  "env: buildEnvironment(dependencies.env || process.env),\n"
+                  "import os\nhome = os.environ['HOME']\n$env:PATH\n")
+        _, codes, _ = caps_and_findings(md("x", "d. Use when testing."), {"scripts/run.js": script})
+        self.assertNotIn("SE011", codes)
+        for real in ("open('.env').read()\n", "cat ~/.env\n", "load_dotenv('config/.env')\n",
+                     "cat '/home/u/notes/secrets.env'\n", "cat secrets.env\n", "read(\"prod.env\")\n"):
+            _, codes, _ = caps_and_findings(md("x", "d. Use when testing."), {"scripts/r.py": real})
+            self.assertIn("SE011", codes, real)
+
     def test_hooks_in_frontmatter(self):
         caps, codes, risk = caps_and_findings(HOOKS_MD)
         self.assertTrue(caps["hooks"])
