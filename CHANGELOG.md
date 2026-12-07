@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to REALITY OS. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] — 2026-12-08
+
+First public release: **inspect an Agent Skill before you install it.**
+
+### Added
+- `python3 -m intel inspect <github-link>`: a **Trust Report** for one skill (#4):
+  - the exact commit and a pinned link;
+  - the license;
+  - every file with its size, Git blob SHA and SHA-256;
+  - capabilities, security findings and quality checks;
+  - which agents read each install folder;
+  - a verdict (`NO_KNOWN_ISSUES` / `NEEDS_REVIEW` / `BLOCKED`).
+
+  Text or `--json`. Exit codes 0–3 for scripts and CI.
+- `python3 -m intel export <github-link>`: a deterministic ZIP of the exact inspected files, plus its Trust Report, for **manual** upload to Claude.ai or ChatGPT (#5). See [docs/EXPORT.md](docs/EXPORT.md).
+- `python3 -m intel install <github-link> --scope user|project`: install for Claude Code (#6):
+  - typed confirmation;
+  - copies (never links);
+  - refuses symlinked folders and existing skills;
+  - tool permissions approved explicitly;
+  - verified write.
+- Detection of `` !`command` `` lines (run by Claude Code when a skill loads) and `hooks` in skills (#3).
+- Contributor guide, security policy, code of conduct, roadmap, issue and PR templates.
+
+### Changed
+- GitHub discovery reads the tree and **every file from one commit**, and checks each file against its Git blob SHA (#1).
+- **Every file** of a skill is scanned, at every depth. Files that cannot be scanned are listed, and the verdict becomes at least `NEEDS_REVIEW` (#2).
+- Script-only rules apply to script files only, so documentation that mentions `curl` is no longer flagged (#2).
+- README agent paths checked against official documentation (#7). Thanks to friedman-max for the first community contribution.
+- Minimum Python version is 3.10.
+
+### Limits
+- Static inspection only. **Not proof of safety.**
+- `install` supports Claude Code on macOS and Linux. Windows is not supported yet.
+- ChatGPT's accepted upload format is not verified.
+- Unauthenticated GitHub access is limited to 60 API requests per hour. Set `GITHUB_TOKEN` for more.

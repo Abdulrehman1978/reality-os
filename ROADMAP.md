@@ -10,7 +10,7 @@ Full design: [docs/DESIGN-v0.1.md](docs/DESIGN-v0.1.md).
 - [x] **M2** Scan every file (including `references/` and `assets/`) and detect capabilities: scripts, `` !`command` `` lines, `allowed-tools`, `hooks`, network hosts (#2, #3)
 - [x] **M3** `inspect <github-url>`: a Trust Report in text and JSON (#4)
 - [x] **M4** `install` for Claude Code (with confirmation) and `export` (ZIP for manual upload to Claude.ai / ChatGPT) (#5, #6)
-- [ ] **M5** Release v0.1: README demo, changelog, tagged release
+- [x] **M5** Release v0.1: README demo, changelog, tagged release (v0.1.0)
 
 ## Next
 
