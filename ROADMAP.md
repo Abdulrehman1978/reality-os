@@ -2,21 +2,30 @@
 
 REALITY OS is in **early development**. This roadmap shows priorities, not dates.
 
-## Now: v0.1, "inspect a skill before you install it"
+## Now: v0.2, "keep skills safe after they are installed"
 
-Full design: [docs/DESIGN-v0.1.md](docs/DESIGN-v0.1.md).
+Full design: [docs/DESIGN-v0.2.md](docs/DESIGN-v0.2.md).
 
-- [x] **M1** Commit-pinned fetch: the tree and every file come from one commit and are checked (#1)
-- [x] **M2** Scan every file (including `references/` and `assets/`) and detect capabilities: scripts, `` !`command` `` lines, `allowed-tools`, `hooks`, network hosts (#2, #3)
-- [x] **M3** `inspect <github-url>`: a Trust Report in text and JSON (#4)
-- [x] **M4** `install` for Claude Code (with confirmation) and `export` (ZIP for manual upload to Claude.ai / ChatGPT) (#5, #6)
-- [x] **M5** Release v0.1: README demo, changelog, tagged release (v0.1.0)
+- [ ] **N1** `inspect <local-folder>`: the Trust Report for a skill on disk, with no network (#17)
+- [ ] **N2** Install record and backups (`~/.reality-os/`) (#18)
+- [ ] **N3** `audit`: every skill in the agents' folders, with verdict, origin and drift (read-only) (#19)
+- [ ] **N4** `update`: what changed upstream (files, capabilities, verdict), then install after confirmation (#20)
+- [ ] **N5** `rollback` and `uninstall`, refused when the user changed the files (#21)
+- [ ] **N6** Install target `.agents/skills/` (Codex, Gemini CLI, Copilot CLI, Grok Build), reach shown first (#22)
+- [ ] **N7** Release v0.2.0
+
+## Done: v0.1.0, "inspect a skill before you install it"
+
+Released 2026-12-08. Design: [docs/DESIGN-v0.1.md](docs/DESIGN-v0.1.md). Notes: [CHANGELOG.md](CHANGELOG.md).
+
+- [x] Commit-pinned fetch (#1)
+- [x] Scan every file and detect capabilities (#2, #3)
+- [x] `inspect`: the Trust Report (#4)
+- [x] `export` and `install` for Claude Code (#5, #6)
 
 ## Next
 
-- Update checks with a diff of what changed, plus rollback
-- More agents (Codex, Cursor, Gemini CLI, Antigravity), each with tests of its documented paths
-- Windows support
+- Windows support (after research on safe file handling)
 - More real-world skills (currently 1 of 15)
 
 ## Later
@@ -27,6 +36,6 @@ Full design: [docs/DESIGN-v0.1.md](docs/DESIGN-v0.1.md).
 
 ## Not planned
 
-- Paid services, telemetry, or running third-party scripts
+- Paid services, telemetry, automatic updates, or running third-party scripts
 
 Planning background: [docs/architecture/](docs/architecture/README.md).
