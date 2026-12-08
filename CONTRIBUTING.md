@@ -26,6 +26,13 @@ python3 tools/validate.py
 python3 tools/sync_framework.py --check
 ```
 
+The validator reports routing-file issues with `RT001` for missing relative
+links, `RT002` for missing backticked paths under an `Inputs` heading, `RT003`
+when `CLAUDE.md` is not exactly `@AGENTS.md`, `RT004` when the root
+`AGENTS.md` exceeds 60 lines, and `RT005` when a routing file is not readable
+as UTF-8. These checks cover root `AGENTS.md` and `CONTEXT.md` files outside
+`skills/`; links and paths inside fenced code blocks are ignored.
+
 No installation step is needed. Everything uses the Python standard library.
 
 ## Ways to help

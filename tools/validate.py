@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from frontmatter import FrontmatterError, parse  # noqa: E402
@@ -59,6 +61,9 @@ NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FENCE_RE = re.compile(r"^(```|~~~).*?^\1", re.S | re.M)
+INPUT_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)\s*#*\s*$")
+INPUT_LIST_RE = re.compile(r"^\s*(?:[-+*]|\d+[.)])\s+")
+INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1")
 
 SECRET_PATTERNS = [
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}")),
@@ -215,6 +220,136 @@ def check_links(body: str, skill_dir: Path, c: Collector) -> None:
             continue
         if len(Path(rel).parts) > 2:
             c.error("LK003", f"link '{target}' is nested too deep (keep references one level deep)")
+
+
+def _without_fenced_code(text: str) -> str:
+    """Blank fenced code while preserving line and character offsets."""
+    lines = text.splitlines(keepends=True)
+    output = []
+    fence_char = None
+    fence_length = 0
+    opener = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+    for line in lines:
+        marker = opener.match(line)
+        if fence_char is None:
+            if marker is not None:
+                fence_char = marker.group(1)[0]
+                fence_length = len(marker.group(1))
+                output.append(re.sub(r"[^\n]", " ", line))
+            else:
+                output.append(line)
+            continue
+
+        output.append(re.sub(r"[^\n]", " ", line))
+        closing = re.match(
+            rf"^ {{0,3}}{re.escape(fence_char)}{{{fence_length},}}[ \t]*(?:\r?\n)?$",
+            line,
+        )
+        if closing is not None:
+            fence_char = None
+            fence_length = 0
+    return "".join(output)
+
+
+def _routing_finding(root: Path, path: Path, line: int, code: str, message: str) -> Finding:
+    relative = path.relative_to(root).as_posix()
+    return Finding(relative, "error", code, f"line {line}: {message}")
+
+
+def _check_routing_markdown(path: Path, root: Path) -> list[Finding]:
+    text = _read_text(path)
+    if text is None:
+        return [_routing_finding(root, path, 1, "RT005", "routing file is not readable UTF-8")]
+
+    findings = []
+    prose = _without_fenced_code(text)
+    for match in LINK_RE.finditer(prose):
+        target = match.group(1)
+        parsed = urlsplit(target)
+        if parsed.scheme or parsed.netloc or target.startswith("#") or not parsed.path:
+            continue
+        destination = (path.parent / unquote(parsed.path)).resolve()
+        if not destination.exists():
+            line = prose.count("\n", 0, match.start()) + 1
+            findings.append(_routing_finding(root, path, line, "RT001", f"relative link '{target}' does not exist"))
+
+    lines = prose.splitlines()
+    index = 0
+    while index < len(lines):
+        heading = INPUT_HEADING_RE.match(lines[index])
+        if heading is None or heading.group(2).strip().rstrip("# ").strip().casefold() != "inputs":
+            index += 1
+            continue
+        level = len(heading.group(1))
+        end = index + 1
+        while end < len(lines):
+            next_heading = INPUT_HEADING_RE.match(lines[end])
+            if next_heading is not None and len(next_heading.group(1)) <= level:
+                break
+            end += 1
+        for item_index in range(index + 1, end):
+            if INPUT_LIST_RE.match(lines[item_index]) is None:
+                continue
+            for code_span in INLINE_CODE_RE.finditer(lines[item_index]):
+                target = code_span.group(2).strip()
+                parsed = urlsplit(target)
+                if parsed.scheme or parsed.netloc or target.startswith("#") or not parsed.path:
+                    continue
+                destination = (path.parent / unquote(parsed.path)).resolve()
+                if not destination.exists():
+                    findings.append(
+                        _routing_finding(
+                            root,
+                            path,
+                            item_index + 1,
+                            "RT002",
+                            f"input path '{target}' does not exist",
+                        )
+                    )
+        index = end
+    return findings
+
+
+def check_routing_files(root: Path) -> list[Finding]:
+    """Validate repository routing files without scanning skills or Git metadata."""
+    root = root.resolve()
+    agents = root / "AGENTS.md"
+    claude = root / "CLAUDE.md"
+    ignored_dirs = {".git", ".venv", "node_modules"}
+    contexts = []
+    for directory, child_dirs, filenames in os.walk(root):
+        current = Path(directory)
+        relative_parts = current.relative_to(root).parts
+        child_dirs[:] = sorted(
+            name
+            for name in child_dirs
+            if name not in ignored_dirs
+            and not (not relative_parts and name == "skills")
+        )
+        if "CONTEXT.md" in filenames:
+            contexts.append(current / "CONTEXT.md")
+    contexts.sort()
+    routing_markdown = ([agents] if agents.is_file() else []) + contexts
+    findings = [finding for path in routing_markdown for finding in _check_routing_markdown(path, root)]
+
+    if claude.is_file():
+        text = _read_text(claude)
+        if text is None:
+            findings.append(_routing_finding(root, claude, 1, "RT005", "CLAUDE.md is not readable UTF-8"))
+        elif text.strip() != "@AGENTS.md":
+            findings.append(_routing_finding(root, claude, 1, "RT003", "CLAUDE.md must contain only '@AGENTS.md'"))
+
+    if agents.is_file():
+        text = _read_text(agents)
+        if text is None:
+            findings.append(_routing_finding(root, agents, 1, "RT005", "AGENTS.md is not readable UTF-8"))
+        else:
+            line_count = len(text.splitlines())
+            if line_count > 60:
+                findings.append(
+                    _routing_finding(root, agents, 61, "RT004", f"AGENTS.md has {line_count} lines (maximum 60)")
+                )
+    return findings
 
 
 def check_protocol(skill_dir: Path, protocol: bytes | None, c: Collector) -> None:
@@ -405,6 +540,7 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(fields.get("description"), str):
             descriptions[d.name] = fields["description"]
     findings.extend(check_overlap(descriptions))
+    findings.extend(check_routing_files(root))
 
     errors = [f for f in findings if f.level == "error"]
     warnings = [f for f in findings if f.level == "warning"]

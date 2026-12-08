@@ -142,6 +142,13 @@ python3 tools/validate.py
 python3 -m unittest discover -s tests -v
 ```
 
+The validator also checks repository routing files: relative Markdown links and
+backticked paths listed under an `Inputs` heading in `AGENTS.md` and
+`CONTEXT.md` files outside `skills/` must exist. `CLAUDE.md` must contain only
+`@AGENTS.md`, and the root `AGENTS.md` is limited to 60 lines. Findings use
+`RT001` (broken link), `RT002` (missing input), `RT003` (invalid `CLAUDE.md`),
+`RT004` (oversized `AGENTS.md`), and `RT005` (unreadable routing file).
+
 To start a new skill, copy [`templates/skill/`](templates/skill/SKILL.md) and follow the comment at the top.
 
 ## Documents
