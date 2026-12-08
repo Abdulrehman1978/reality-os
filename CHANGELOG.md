@@ -2,6 +2,16 @@
 
 All notable changes to REALITY OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `python3 -m intel rollback NAME` and `python3 -m intel uninstall NAME` (#21):
+  - only for skills in the install record; other folders are refused;
+  - refused on drift (a file added, removed, changed or made executable), so user edits are never deleted;
+  - refused through symlinked folders; typed confirmation; backups are kept;
+  - rollback re-inspects the backup with the install rules, stages and verifies it, and undoes itself if the record cannot be saved.
+- The install record keeps the source, verdict and file hashes of earlier versions, so a rollback can check its backup.
+
 ## [0.1.1] — 2026-12-08
 
 ### Added

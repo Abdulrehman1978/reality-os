@@ -9,6 +9,8 @@
     python3 -m intel inspect https://github.com/OWNER/REPO/tree/main/skills/NAME [--json]
     python3 -m intel export  https://github.com/OWNER/REPO/tree/main/skills/NAME [--out DIR]
     python3 -m intel install https://github.com/OWNER/REPO/tree/main/skills/NAME --scope user
+    python3 -m intel rollback NAME      # previous version, only if the files are unchanged
+    python3 -m intel uninstall NAME     # only skills REALITY OS installed, only if unchanged
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from . import compose as composer
 from . import directory, graph, store
 from . import export as exporter
 from . import install as installer
+from . import manage
 from . import inspect as inspector
 from .github import DiscoveryError, GitHubClient, RateLimited
 
@@ -169,6 +172,63 @@ def cmd_install(args, client=None, ask=input) -> int:
     return 0
 
 
+def _ask(args, ask, prompt_name, verb):
+    if args.confirm is not None:
+        return args.confirm
+    if not sys.stdin.isatty():
+        print("no terminal to confirm in; pass --confirm NAME", file=sys.stderr)
+        return ""
+    return ask(f"Type the skill name ({prompt_name}) to {verb} it: ")
+
+
+def cmd_uninstall(args, ask=input) -> int:
+    """Remove a skill REALITY OS installed. Exit: 0 removed, 3 refused/error."""
+    def confirm(s):
+        if s["exists"]:
+            print(f"About to remove {s['name']} (version {s['version']}, {s['files']} files)")
+            print(f"  from:   {s['path']}")
+        else:
+            print(f"{s['path']} is already gone; this removes {s['name']} from the install record")
+        print("  Its backup is kept in the REALITY OS state folder.")
+        return _ask(args, ask, s["name"], "remove")
+
+    try:
+        result = manage.uninstall(args.name, path=args.path, confirm=confirm)
+    except exporter.ExportRefused as exc:
+        print(f"not removed: {exc}", file=sys.stderr)
+        return exc.code
+    except OSError as exc:
+        print(f"uninstall failed: {exc}", file=sys.stderr)
+        return 3
+    print(f"removed {result['name']}" + (f" from {result['path']}" if result["removed"] else " from the record"))
+    return 0
+
+
+def cmd_rollback(args, ask=input) -> int:
+    """Restore the previous version. Exit: 0 restored, 1 needs --accept-review, 2 blocked, 3 refused/error."""
+    def confirm(s):
+        print(f"About to roll back {s['name']} from version {s['from']} to {s['to']} "
+              f"(verdict {s['verdict']}, {s['files']} files)")
+        print(f"  in:     {s['path']}")
+        caps = s["capabilities"]
+        if caps["scripts"]:
+            print(f"  It contains {len(caps['scripts'])} script(s); an agent may run them with its own permissions.")
+        if caps["allowed_tools"]:
+            print(f"  It asks for tool permissions: {caps['allowed_tools']}")
+        return _ask(args, ask, s["name"], "roll back")
+
+    try:
+        result = manage.rollback(args.name, path=args.path, confirm=confirm, accept_review=args.accept_review)
+    except exporter.ExportRefused as exc:
+        print(f"not rolled back: {exc}", file=sys.stderr)
+        return exc.code
+    except OSError as exc:
+        print(f"rollback failed: {exc}", file=sys.stderr)
+        return 3
+    print(f"rolled back {result['name']} to version {result['to']} at {result['restored']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     from . import __version__
     ap = argparse.ArgumentParser(prog="python3 -m intel", description=__doc__.splitlines()[0])
@@ -210,6 +270,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--approve-tools", default=None,
                    help="repeat the skill's allowed-tools exactly to approve those permissions")
     p.add_argument("--confirm", default=None, help="the skill name, to confirm without a prompt")
+    p = sub.add_parser("uninstall", help="remove a skill REALITY OS installed, only if it is unchanged")
+    p.add_argument("name", help="the skill name")
+    p.add_argument("--path", default=None, help="the skill folder, when the name is installed in several places")
+    p.add_argument("--confirm", default=None, help="the skill name, to confirm without a prompt")
+    p = sub.add_parser("rollback", help="restore the previous version of a skill REALITY OS installed")
+    p.add_argument("name", help="the skill name")
+    p.add_argument("--path", default=None, help="the skill folder, when the name is installed in several places")
+    p.add_argument("--accept-review", action="store_true",
+                   help="restore a NEEDS_REVIEW version after you have read its Trust Report")
+    p.add_argument("--confirm", default=None, help="the skill name, to confirm without a prompt")
     return ap
 
 
@@ -223,6 +293,10 @@ def main(argv=None, client=None) -> int:
         return cmd_export(args, client)
     if args.cmd == "install":
         return cmd_install(args, client)
+    if args.cmd == "uninstall":
+        return cmd_uninstall(args)
+    if args.cmd == "rollback":
+        return cmd_rollback(args)
     if args.cmd == "run":
         rc = cmd_discover(args, client)
         return rc or cmd_graph(args) or cmd_directory(args)
