@@ -23,6 +23,7 @@ from intel import inspect as inspect_mod  # noqa: E402
 from intel import install as install_mod  # noqa: E402
 from intel import local as local_mod  # noqa: E402
 from intel import registry as registry_mod  # noqa: E402
+from intel import net as net_mod  # noqa: E402
 from intel.__main__ import main as cli  # noqa: E402
 from intel.github import DiscoveryError, GitHubClient, RateLimited  # noqa: E402
 
@@ -984,6 +985,61 @@ class TestLocalInspect(unittest.TestCase):
         code, out, _ = run_cli(["export", str(self.skill), "--out", str(self.tmp / "out")], FakeGitHub())
         self.assertEqual(0, code)
         self.assertTrue((self.tmp / "out" / "clean-local.zip").is_file())
+
+
+class TestNetworkPolicy(unittest.TestCase):
+    """Central network policy: https only, allowlisted hosts, checked redirects, size caps."""
+
+    def test_allowed_and_refused_urls(self):
+        for ok in ("https://api.github.com/repos/a/b", "https://raw.githubusercontent.com/a/b/c/SKILL.md",
+                   "https://API.GITHUB.COM/x", "https://api.github.com:443/x"):
+            net_mod.check_url(ok)
+        for bad in ("http://api.github.com/x", "https://evil.example/x", "https://api.github.com.evil.com/x",
+                    "https://api.github.com@evil.com/x", "https://user:pw@api.github.com/x",
+                    "https://api.github.com:8443/x", "file:///etc/passwd", "ftp://api.github.com/x"):
+            with self.assertRaises(net_mod.NetworkPolicyError, msg=bad):
+                net_mod.check_url(bad)
+
+    def test_redirects_are_checked_and_drop_credentials(self):
+        import urllib.request
+        handler = net_mod._CheckedRedirects(net_mod.ALLOWED_HOSTS)
+        req = urllib.request.Request("https://api.github.com/x", headers={"Authorization": "Bearer t"})
+        with self.assertRaises(net_mod.NetworkPolicyError):
+            handler.redirect_request(req, None, 302, "Found", {}, "https://evil.example/steal")
+        new = handler.redirect_request(req, None, 302, "Found", {}, "https://raw.githubusercontent.com/a/b/c")
+        self.assertFalse(new.has_header("Authorization"))
+
+    def test_response_size_is_capped(self):
+        class Resp:
+            status, headers = 200, {}
+            def read(self, n): return b"x" * n
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        opener = mock.Mock()
+        opener.open.return_value = Resp()
+        with mock.patch("intel.net.urllib.request.build_opener", return_value=opener):
+            with self.assertRaises(net_mod.NetworkPolicyError):
+                net_mod.fetch("https://api.github.com/x", max_bytes=10)
+
+    def test_default_github_transport_uses_the_policy(self):
+        from intel.github import urllib_transport
+        with self.assertRaises(net_mod.NetworkPolicyError):
+            urllib_transport("https://evil.example/x", {})
+
+    def test_no_other_module_opens_network_connections(self):
+        import ast
+        banned = {"urllib.request", "http.client", "socket", "ssl", "requests", "httpx", "aiohttp", "urllib3"}
+        offenders = []
+        for folder in ("intel", "tools"):
+            for path in sorted((REPO / folder).rglob("*.py")):
+                if path.name.startswith("._") or (path.name == "net.py" and folder == "intel"):
+                    continue  # ._* = macOS metadata files on non-APFS drives, not code
+                for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                    names = ([a.name for a in node.names] if isinstance(node, ast.Import) else
+                             [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
+                    offenders += [f"{path.relative_to(REPO)}: {n}" for n in names
+                                  if any(n == b or n.startswith(b + ".") for b in banned)]
+        self.assertEqual([], offenders)
 
 
 class TestAnalysis(unittest.TestCase):
