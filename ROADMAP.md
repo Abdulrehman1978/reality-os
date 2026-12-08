@@ -11,7 +11,7 @@ Full design: [docs/DESIGN-v0.2.md](docs/DESIGN-v0.2.md).
 - [ ] **N3** `audit`: every skill in the agents' folders, with verdict, origin and drift (read-only) (#19)
 - [ ] **N4** `update`: what changed upstream (files, capabilities, verdict), then install after confirmation (#20)
 - [x] **N5** `rollback` and `uninstall`, refused when the user changed the files (#21)
-- [ ] **N6** Install target `.agents/skills/` (Codex, Gemini CLI, Copilot CLI, Grok Build), reach shown first (#22)
+- [x] **N6** Install target `.agents/skills/` (Codex, Gemini CLI, Copilot CLI, Grok Build), reach shown first (#22)
 - [ ] **N7** Release v0.2.0
 
 ## Done: v0.1.0, "inspect a skill before you install it"
