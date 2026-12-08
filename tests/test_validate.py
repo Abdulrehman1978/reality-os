@@ -272,6 +272,83 @@ class TestOverlap(unittest.TestCase):
         self.assertEqual([], validate.check_overlap({"one": a, "two": b}))
 
 
+class TestRoutingFiles(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+
+    def write(self, name: str, content: str) -> Path:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def codes(self) -> dict[str, list[str]]:
+        findings = validate.check_routing_files(self.root)
+        return {
+            code: [finding.message for finding in findings if finding.code == code]
+            for code in {finding.code for finding in findings}
+        }
+
+    def test_no_routing_files_passes(self):
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_broken_relative_link_reports_line(self):
+        self.write("AGENTS.md", "Intro\n[guide](missing.md)\n[web](https://example.com)\n[anchor](#top)\n")
+        findings = validate.check_routing_files(self.root)
+        self.assertEqual(["RT001"], [finding.code for finding in findings])
+        self.assertIn("line 2", findings[0].message)
+
+    def test_links_inside_fenced_code_are_ignored(self):
+        self.write("AGENTS.md", "```md\n[example](missing.md)\n```\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_unclosed_tilde_fence_is_ignored_to_end_of_file(self):
+        self.write("AGENTS.md", "~~~md\n[example](missing.md)\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_missing_input_path(self):
+        self.write("nested/CONTEXT.md", "# Inputs\n- `data/source.csv`\n")
+        findings = validate.check_routing_files(self.root)
+        self.assertEqual(["RT002"], [finding.code for finding in findings])
+        self.assertIn("line 2", findings[0].message)
+
+    def test_input_path_relative_to_context_file_passes(self):
+        self.write("nested/CONTEXT.md", "# Inputs\n- `../data/source.csv`\n")
+        self.write("data/source.csv", "synthetic input\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_input_path_relative_to_repository_root_passes(self):
+        self.write("nested/CONTEXT.md", "# Inputs\n- `data/source.csv`\n")
+        self.write("data/source.csv", "synthetic input\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_claude_file_must_only_reference_agents(self):
+        self.write("CLAUDE.md", "@AGENTS.md\nextra instructions\n")
+        self.assertIn("RT003", self.codes())
+
+    def test_agents_file_has_at_most_60_lines(self):
+        self.write("AGENTS.md", "\n".join(f"line {i}" for i in range(61)) + "\n")
+        messages = self.codes()["RT004"]
+        self.assertEqual(1, len(messages))
+        self.assertIn("line 61", messages[0])
+
+    def test_unreadable_routing_file_is_reported(self):
+        (self.root / "AGENTS.md").write_bytes(b"\xff")
+        self.assertIn("RT005", self.codes())
+
+    def test_clean_routing_files_pass(self):
+        (self.root / "data").mkdir()
+        self.write("AGENTS.md", "# Instructions\nSee [context](docs/CONTEXT.md).\n")
+        self.write("docs/CONTEXT.md", "# Inputs\n- `../data`\n")
+        self.write("CLAUDE.md", "@AGENTS.md\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_context_files_under_skills_are_ignored(self):
+        self.write("skills/example/CONTEXT.md", "[broken](missing.md)\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+
 class TestFrontmatterParser(unittest.TestCase):
     def test_parses_scalars_quotes_and_metadata(self):
         fields, body, start = frontmatter.parse(
