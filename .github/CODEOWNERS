@@ -1,0 +1,12 @@
+# Code owners must review changes to these paths before they can be merged.
+# Everything else (skills, docs, templates) is open to normal review.
+# See CONTRIBUTING.md, "Review and CI".
+
+/intel/            @UKDean
+/tools/            @UKDean
+/tests/            @UKDean
+/framework/        @UKDean
+/.github/          @UKDean
+/SECURITY.md       @UKDean
+/LICENSE           @UKDean
+/docs/DESIGN-*.md  @UKDean
