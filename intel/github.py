@@ -16,11 +16,11 @@ import os
 import posixpath
 import re
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass, field
 from typing import Callable
+
+from . import net
 
 API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
@@ -86,12 +86,8 @@ def git_blob_sha(data: bytes) -> str:
 
 
 def urllib_transport(url: str, headers: dict) -> "tuple[int, dict, bytes]":
-    req = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
-    except urllib.error.HTTPError as err:
-        return err.code, {k.lower(): v for k, v in err.headers.items()}, err.read()
+    """Default transport: every request goes through the central network policy."""
+    return net.fetch(url, headers)
 
 
 class GitHubClient:
