@@ -110,13 +110,36 @@ def entry(*, name: str, agent: str, scope: str, path: Path, raw, report: dict, f
             "files": {rel: hashlib.sha256(files[rel]).hexdigest() for rel in sorted(files)}}
 
 
+HISTORY_KEYS = ("version", "installed_at", "backup", "source", "verdict", "files")
+
+
+def past(e: dict) -> dict:
+    """The part of an entry kept in history (enough to roll back to it)."""
+    return {k: e[k] for k in HISTORY_KEYS if k in e}
+
+
+def find(root: Path, name: str, path: str | None = None) -> tuple[dict, dict]:
+    """(record, entry) for one skill REALITY OS installed; refuses unknown or ambiguous names."""
+    data = load(root)
+    hits = [e for e in data["installs"] if e.get("name") == name
+            and (path is None or os.path.abspath(e.get("path", "")) == os.path.abspath(path))]
+    if not hits:
+        where = f" at {path}" if path else ""
+        raise RegistryError(f"{name!r}{where} was not installed by REALITY OS (no record in {root / RECORD}); "
+                            "nothing was changed")
+    if len(hits) > 1:
+        options = "\n".join(f"  --path {e['path']}" for e in hits)
+        raise RegistryError(f"{name!r} is installed in {len(hits)} places; choose one:\n{options}")
+    return data, hits[0]
+
+
 def record(root: Path, new: dict) -> dict:
     """Add an install; an older entry for the same path moves into its history."""
     data = load(root)
     old = next((e for e in data["installs"] if e["path"] == new["path"]), None)
     if old:
         data["installs"].remove(old)
-        new["history"] = old.get("history", []) + [{k: old[k] for k in ("version", "installed_at", "backup")}]
+        new["history"] = old.get("history", []) + [past(old)]
     data["installs"].append(new)
     save(root, data)
     return data

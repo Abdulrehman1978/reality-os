@@ -57,6 +57,19 @@ python3 -m intel install https://github.com/anthropics/skills/tree/main/skills/p
 
 Nothing is executed by REALITY OS. Claude Code (and the other agents listed) may run a skill's scripts with their own permissions.
 
+### Roll back or uninstall
+
+```bash
+python3 -m intel rollback pdf     # restore the previous version
+python3 -m intel uninstall pdf    # remove it
+```
+
+- Only skills that REALITY OS installed (they are in `~/.reality-os/installs.json`). Other skill folders are never touched.
+- Only if the folder is **unchanged** since install. If you edited, added or removed a file, the command lists the changes and stops: your edits are never deleted.
+- `rollback` goes one version back. The backup is inspected again with the same rules as `install`, staged, verified, then swapped in.
+- You type the skill name to confirm. Backups are kept, so a removed version can be installed again.
+- If the same name is installed in two places, pick one with `--path`.
+
 ## Why it's different
 
 Most skill collections tell an agent *what to say*. REALITY OS skills make the agent **prove what it says**:

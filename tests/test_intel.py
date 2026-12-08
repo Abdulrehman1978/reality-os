@@ -22,6 +22,7 @@ from intel import export as export_mod  # noqa: E402
 from intel import inspect as inspect_mod  # noqa: E402
 from intel import install as install_mod  # noqa: E402
 from intel import local as local_mod  # noqa: E402
+from intel import manage as manage_mod  # noqa: E402
 from intel import registry as registry_mod  # noqa: E402
 from intel import net as net_mod  # noqa: E402
 from intel.__main__ import main as cli  # noqa: E402
@@ -890,6 +891,170 @@ class TestInstallRecord(unittest.TestCase):
         entry = self.record()["installs"][0]
         self.assertEqual(1, len(self.record()["installs"]))
         self.assertEqual(1, len(entry["history"]))
+
+
+@unittest.skipIf(os.name == "nt", "install is not supported on Windows yet")
+class TestRollbackUninstall(unittest.TestCase):
+    """Issue #21: rollback and uninstall touch only recorded folders, and only with no drift."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.home, self.state = self.tmp / "home", self.tmp / "state"
+        self.home.mkdir()
+        self.src = self.tmp / "src" / "clean"
+        (self.src / "references").mkdir(parents=True)
+        self.dest = self.home / ".claude" / "skills" / "clean"
+
+    def write_version(self, guide):
+        (self.src / "SKILL.md").write_text(CLEAN)
+        (self.src / "references" / "guide.md").write_text(guide)
+
+    def install(self, guide):
+        self.write_version(guide)
+        return install_mod.install(str(self.src), home=self.home, now=NOW, confirm="clean", state=self.state)
+
+    def two_versions(self):
+        self.install("Version one.\n")
+        shutil.rmtree(self.dest)
+        self.install("Version two.\n")
+
+    def record(self):
+        return json.loads((self.state / "installs.json").read_text())
+
+    def tree(self, root):
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+    def test_rollback_is_byte_identical_to_the_backup(self):
+        self.two_versions()
+        backup = Path(self.record()["installs"][0]["history"][0]["backup"])
+        res = manage_mod.rollback("clean", confirm="clean", state=self.state, now=NOW)
+        self.assertEqual(self.tree(backup), self.tree(self.dest))
+        self.assertEqual(b"Version one.\n", (self.dest / "references" / "guide.md").read_bytes())
+        entry = self.record()["installs"][0]
+        self.assertEqual(res["to"], entry["version"])
+        self.assertEqual([], entry["history"])
+        self.assertEqual(res["from"], entry["rolled_back_from"]["version"])
+        self.assertEqual("local", entry["source"]["type"])
+        self.assertEqual([], manage_mod.drift(self.dest, entry["files"]))
+        self.assertEqual(["clean"], [p.name for p in self.dest.parent.iterdir()])  # no staging left
+        with self.assertRaises(manage_mod.ManageRefused) as ctx:  # one step back only
+            manage_mod.rollback("clean", confirm="clean", state=self.state)
+        self.assertIn("no earlier version", str(ctx.exception))
+
+    def test_rollback_refused_on_drift(self):
+        self.two_versions()
+        (self.dest / "references" / "guide.md").write_text("My own edit.\n")
+        before = self.record()
+        with self.assertRaises(manage_mod.ManageRefused) as ctx:
+            manage_mod.rollback("clean", confirm="clean", state=self.state)
+        self.assertIn("file changed: references/guide.md", str(ctx.exception))
+        self.assertEqual("My own edit.\n", (self.dest / "references" / "guide.md").read_text())
+        self.assertEqual(before, self.record())
+
+    def test_failed_record_during_rollback_keeps_the_current_version(self):
+        self.two_versions()
+        before = self.tree(self.dest)
+        with mock.patch("intel.registry.save", side_effect=OSError("disk gone")):
+            with self.assertRaises(OSError):
+                manage_mod.rollback("clean", confirm="clean", state=self.state)
+        self.assertEqual(before, self.tree(self.dest))
+        self.assertEqual(["clean"], [p.name for p in self.dest.parent.iterdir()])
+
+    def test_tampered_backup_is_refused(self):
+        self.two_versions()
+        backup = Path(self.record()["installs"][0]["history"][0]["backup"])
+        (backup / "references" / "guide.md").write_text("Swapped.\n")
+        with self.assertRaises(manage_mod.ManageRefused) as ctx:
+            manage_mod.rollback("clean", confirm="clean", state=self.state)
+        self.assertIn("no longer matches", str(ctx.exception))
+        self.assertEqual("Version two.\n", (self.dest / "references" / "guide.md").read_text())
+
+    def test_uninstall_removes_and_keeps_the_backup(self):
+        self.install("Version one.\n")
+        backup = Path(self.record()["installs"][0]["backup"])
+        (self.dest / ".DS_Store").write_bytes(b"finder")  # not drift
+        res = manage_mod.uninstall("clean", confirm="clean", state=self.state, now=NOW)
+        self.assertTrue(res["removed"])
+        self.assertFalse(os.path.lexists(self.dest))
+        self.assertEqual([], list(self.dest.parent.iterdir()))
+        rec = self.record()
+        self.assertEqual([], rec["installs"])
+        self.assertEqual("clean", rec["removed"][0]["name"])
+        self.assertTrue((backup / "SKILL.md").is_file())
+
+    def test_uninstall_refused_on_drift(self):
+        for change in ("added", "changed", "removed", "exec"):
+            self.install("Version one.\n")
+            if change == "added":
+                (self.dest / "notes.md").write_text("mine")
+            elif change == "changed":
+                (self.dest / "SKILL.md").write_text(CLEAN + "\nmine\n")
+            elif change == "removed":
+                (self.dest / "references" / "guide.md").unlink()
+            else:
+                (self.dest / "SKILL.md").chmod(0o755)
+            with self.assertRaises(manage_mod.ManageRefused, msg=change) as ctx:
+                manage_mod.uninstall("clean", confirm="clean", state=self.state)
+            self.assertIn("never deleted", str(ctx.exception))
+            self.assertTrue((self.dest / "SKILL.md").is_file(), change)
+            self.assertEqual(1, len(self.record()["installs"]), change)
+            shutil.rmtree(self.dest)
+            shutil.rmtree(self.state)
+
+    def test_uninstall_refused_for_skills_not_installed_by_reality_os(self):
+        self.dest.mkdir(parents=True)
+        (self.dest / "SKILL.md").write_text(CLEAN)
+        with self.assertRaises(manage_mod.ManageRefused) as ctx:
+            manage_mod.uninstall("clean", confirm="clean", state=self.state)
+        self.assertIn("not installed by REALITY OS", str(ctx.exception))
+        self.assertTrue((self.dest / "SKILL.md").is_file())
+
+    def test_symlinked_path_is_refused(self):
+        self.install("Version one.\n")
+        real = self.tmp / "real-skills"
+        os.rename(self.dest.parent, real)
+        self.dest.parent.symlink_to(real, target_is_directory=True)
+        for action in (manage_mod.uninstall, manage_mod.rollback):
+            with self.assertRaises(manage_mod.ManageRefused) as ctx:
+                action("clean", confirm="clean", state=self.state)
+            self.assertIn("symlink", str(ctx.exception))
+        self.assertTrue((real / "clean" / "SKILL.md").is_file())
+
+    def test_wrong_confirmation_changes_nothing(self):
+        self.install("Version one.\n")
+        with self.assertRaises(manage_mod.ManageRefused):
+            manage_mod.uninstall("clean", confirm="yes", state=self.state)
+        self.assertTrue((self.dest / "SKILL.md").is_file())
+
+    def test_same_name_in_two_places_needs_path(self):
+        self.install("Version one.\n")
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        install_mod.install(str(self.src), scope="project", project_dir=proj, home=self.home, now=NOW,
+                            confirm="clean", state=self.state)
+        with self.assertRaises(manage_mod.ManageRefused) as ctx:
+            manage_mod.uninstall("clean", confirm="clean", state=self.state)
+        self.assertIn("--path", str(ctx.exception))
+        manage_mod.uninstall("clean", path=str(self.dest), confirm="clean", state=self.state)
+        self.assertFalse(self.dest.exists())
+        self.assertTrue((proj / ".claude" / "skills" / "clean" / "SKILL.md").is_file())
+
+    def test_cli_uninstall(self):
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        self.write_version("Version one.\n")
+        code, _, _ = run_cli(["install", str(self.src), "--scope", "project", "--project-dir", str(proj),
+                              "--confirm", "clean"], FakeGitHub({}))
+        self.assertEqual(0, code)
+        dest = str(proj / ".claude" / "skills" / "clean")
+        code, _, err = run_cli(["uninstall", "clean", "--path", dest, "--confirm", "no"], FakeGitHub({}))
+        self.assertEqual(3, code)
+        self.assertIn("not confirmed", err)
+        code, out, _ = run_cli(["uninstall", "clean", "--path", dest, "--confirm", "clean"], FakeGitHub({}))
+        self.assertEqual(0, code, out)
+        self.assertIn("removed clean", out)
+        self.assertFalse(os.path.lexists(dest))
 
 
 @unittest.skipIf(os.name == "nt", "symlink and FIFO tests need POSIX")
