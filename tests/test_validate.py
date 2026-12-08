@@ -313,6 +313,16 @@ class TestRoutingFiles(unittest.TestCase):
         self.assertEqual(["RT002"], [finding.code for finding in findings])
         self.assertIn("line 2", findings[0].message)
 
+    def test_input_path_relative_to_context_file_passes(self):
+        self.write("nested/CONTEXT.md", "# Inputs\n- `../data/source.csv`\n")
+        self.write("data/source.csv", "synthetic input\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
+    def test_input_path_relative_to_repository_root_passes(self):
+        self.write("nested/CONTEXT.md", "# Inputs\n- `data/source.csv`\n")
+        self.write("data/source.csv", "synthetic input\n")
+        self.assertEqual([], validate.check_routing_files(self.root))
+
     def test_claude_file_must_only_reference_agents(self):
         self.write("CLAUDE.md", "@AGENTS.md\nextra instructions\n")
         self.assertIn("RT003", self.codes())

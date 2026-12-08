@@ -295,8 +295,12 @@ def _check_routing_markdown(path: Path, root: Path) -> list[Finding]:
                 parsed = urlsplit(target)
                 if parsed.scheme or parsed.netloc or target.startswith("#") or not parsed.path:
                     continue
-                destination = (path.parent / unquote(parsed.path)).resolve()
-                if not destination.exists():
+                relative_path = unquote(parsed.path)
+                destinations = (
+                    (path.parent / relative_path).resolve(),
+                    (root / relative_path).resolve(),
+                )
+                if not any(destination.exists() for destination in destinations):
                     findings.append(
                         _routing_finding(
                             root,
