@@ -49,6 +49,13 @@ New to the project? Look for issues labeled **`good first issue`** or **`help wa
 5. Open a pull request using the template. Explain what changed, why, and how you tested it.
 6. A maintainer reviews it. Please be patient: the project is maintained by a small team.
 
+## Review and CI
+
+- `main` is protected: every change goes through a pull request, and both CI jobs (Python 3.10 and latest) must pass.
+- Changes to the core (`intel/`, `tools/`, `tests/`, `framework/`, `.github/`, design documents) need a review from a code owner (see `.github/CODEOWNERS`). Skills and documentation are open to normal review.
+- **First-time contributors:** GitHub does not run CI on your fork's pull request until a maintainer approves the run. We read the diff first, then approve it. This protects everyone, so please don't be surprised by a short wait.
+- Please resolve review conversations before merge.
+
 ## Writing a skill
 
 - Start from [`templates/skill/`](templates/skill/SKILL.md).
