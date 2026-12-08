@@ -102,8 +102,8 @@ def entry(*, name: str, agent: str, scope: str, path: Path, raw, report: dict, f
     if raw.source == "local":
         source = {"type": "local", "local_path": raw.path}
     else:
-        source = {"type": "github", "repo": raw.repo, "path": raw.path, "commit": raw.commit,
-                  "url": raw.pinned_url}
+        source = {"type": "github", "repo": raw.repo, "path": raw.path, "ref": raw.branch or None,
+                  "commit": raw.commit, "url": raw.pinned_url}
     return {"name": name, "agent": agent, "scope": scope, "path": str(path), "source": source,
             "version": key, "installed_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "verdict": report["verdict"], "backup": str(backup_path),
