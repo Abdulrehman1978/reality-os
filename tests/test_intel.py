@@ -22,10 +22,27 @@ from intel import export as export_mod  # noqa: E402
 from intel import inspect as inspect_mod  # noqa: E402
 from intel import install as install_mod  # noqa: E402
 from intel import local as local_mod  # noqa: E402
+from intel import registry as registry_mod  # noqa: E402
 from intel.__main__ import main as cli  # noqa: E402
 from intel.github import DiscoveryError, GitHubClient, RateLimited  # noqa: E402
 
 NOW = datetime(2026, 11, 23, tzinfo=timezone.utc)
+_STATE = {}
+
+
+def setUpModule():
+    # Tests must never touch the real ~/.reality-os (install records and backups).
+    _STATE["dir"] = tempfile.mkdtemp(prefix="reality-os-state-")
+    _STATE["old"] = os.environ.get("REALITY_OS_HOME")
+    os.environ["REALITY_OS_HOME"] = _STATE["dir"]
+
+
+def tearDownModule():
+    if _STATE.get("old") is None:
+        os.environ.pop("REALITY_OS_HOME", None)
+    else:
+        os.environ["REALITY_OS_HOME"] = _STATE["old"]
+    shutil.rmtree(_STATE["dir"], ignore_errors=True)
 MARKER = Path(tempfile.gettempdir()) / "reality-os-intel-test-EXECUTED"
 
 
@@ -775,6 +792,103 @@ class TestInstall(unittest.TestCase):
 
 def no_network(url, headers):
     raise AssertionError(f"network used in local mode: {url}")
+
+
+@unittest.skipIf(os.name == "nt", "install is not supported on Windows yet")
+class TestInstallRecord(unittest.TestCase):
+    """Issue #18: every install is recorded, with a byte-exact backup."""
+
+    BASE = "https://github.com/scan/deep/tree/main/skills/"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.home, self.state = self.tmp / "home", self.tmp / "state"
+        self.home.mkdir()
+
+    def install(self, name, **kw):
+        return install_mod.install(self.BASE + name, client=client(FakeGitHub(SCAN_REPO)), home=self.home,
+                                   now=NOW, confirm=name, state=self.state, **kw)
+
+    def record(self):
+        return json.loads((self.state / "installs.json").read_text())
+
+    def test_install_writes_record_and_backup(self):
+        res = self.install("clean")
+        rec = self.record()
+        self.assertEqual(1, rec["schema"])
+        entry = rec["installs"][0]
+        self.assertEqual(("clean", "claude-code", "user", res["installed"]),
+                         (entry["name"], entry["agent"], entry["scope"], entry["path"]))
+        self.assertEqual("scan/deep", entry["source"]["repo"])
+        self.assertEqual(40, len(entry["source"]["commit"]))
+        self.assertEqual("NO_KNOWN_ISSUES", entry["verdict"])
+        files = SCAN_REPO["scan/deep"]["files"]
+        for rel, digest in entry["files"].items():
+            data = as_bytes(files["skills/clean/" + rel])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
+            self.assertEqual(data, (Path(entry["backup"]) / rel).read_bytes())
+        self.assertEqual(Path(entry["backup"]), self.state / "versions" / "clean" / entry["version"])
+
+    def test_second_install_appends_and_reuses_identical_backup(self):
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        self.install("clean")
+        self.install("clean", scope="project", project_dir=proj)
+        rec = self.record()
+        self.assertEqual(2, len(rec["installs"]))
+        self.assertEqual(1, len(list((self.state / "versions" / "clean").iterdir())))
+
+    def test_corrupt_or_unknown_record_stops_before_writing(self):
+        self.state.mkdir()
+        for content in ("{not json", json.dumps({"schema": 99, "installs": []})):
+            (self.state / "installs.json").write_text(content)
+            with self.assertRaises(install_mod.InstallRefused):
+                self.install("clean")
+            self.assertEqual(content, (self.state / "installs.json").read_text())  # never overwritten
+            self.assertFalse((self.home / ".claude").exists())                    # nothing installed
+
+    def test_interrupted_save_keeps_the_old_record(self):
+        self.install("clean")
+        before = (self.state / "installs.json").read_text()
+        data = registry_mod.load(self.state)
+        data["installs"].append({"path": "/x"})
+        with mock.patch("intel.registry.os.replace", side_effect=OSError("disk gone")):
+            with self.assertRaises(OSError):
+                registry_mod.save(self.state, data)
+        self.assertEqual(before, (self.state / "installs.json").read_text())
+        self.assertEqual(["installs.json", "versions"], sorted(p.name for p in self.state.iterdir()))
+
+    def test_failed_record_undoes_the_install(self):
+        with mock.patch("intel.registry.save", side_effect=OSError("disk gone")):
+            with self.assertRaises(install_mod.InstallRefused) as ctx:
+                self.install("clean")
+        self.assertIn("install undone", str(ctx.exception))
+        self.assertFalse((self.home / ".claude" / "skills" / "clean").exists())
+
+    def test_local_folder_backup_is_keyed_by_content(self):
+        folder = self.tmp / "clean"
+        (folder / "references").mkdir(parents=True)
+        (folder / "SKILL.md").write_text(CLEAN)
+        (folder / "references" / "guide.md").write_text("Read the guide.\n")
+        install_mod.install(str(folder), home=self.home, now=NOW, confirm="clean", state=self.state)
+        entry = self.record()["installs"][0]
+        self.assertEqual("local", entry["source"]["type"])
+        self.assertTrue(entry["version"].startswith("local-"))
+
+    def test_record_path_must_be_a_regular_file(self):
+        self.state.mkdir()
+        (self.state / "installs.json").symlink_to(self.tmp / "elsewhere.json")
+        with self.assertRaises(registry_mod.RegistryError):
+            registry_mod.load(self.state)
+
+    def test_reinstall_after_manual_removal_keeps_history(self):
+        res = self.install("clean")
+        shutil.rmtree(res["installed"])
+        self.install("clean")
+        entry = self.record()["installs"][0]
+        self.assertEqual(1, len(self.record()["installs"]))
+        self.assertEqual(1, len(entry["history"]))
 
 
 @unittest.skipIf(os.name == "nt", "symlink and FIFO tests need POSIX")
