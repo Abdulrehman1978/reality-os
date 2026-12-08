@@ -792,6 +792,97 @@ class TestInstall(unittest.TestCase):
         self.assertTrue((proj / ".claude" / "skills" / "clean" / "SKILL.md").is_file())
 
 
+    def test_agents_target_user_and_project_scopes_with_reach_before_confirm(self):
+        seen_before_write = []
+
+        def confirm_user(summary):
+            self.assertFalse((self.home / ".agents").exists())
+            seen_before_write.append(list(summary["reach"]))
+            return summary["name"]
+
+        res = self.install(self.BASE + "clean", agent="agents", confirm=confirm_user)
+        dest = self.home / ".agents" / "skills" / "clean"
+        self.assertEqual(str(dest), res["installed"])
+        files = SCAN_REPO["scan/deep"]["files"]
+        found = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
+        self.assertEqual(["SKILL.md", "assets/template.txt", "references/guide.md"], found)
+        for rel in found:
+            self.assertEqual(as_bytes(files["skills/clean/" + rel]), (dest / rel).read_bytes())
+            self.assertEqual(0, (dest / rel).stat().st_mode & 0o111)
+        self.assertFalse([p for p in dest.parent.iterdir() if p.name.startswith(install_mod.STAGING_PREFIX)])
+        expected_user_reach = [
+            "OpenAI Codex",
+            "Gemini CLI",
+            "GitHub Copilot CLI",
+            "Grok Build desktop (former Cursor docs)",
+        ]
+        self.assertEqual([expected_user_reach], seen_before_write)
+        self.assertEqual(expected_user_reach, res["reach"])
+        rec = json.loads(Path(res["record"]).read_text())
+        entry = next(e for e in rec["installs"] if e["path"] == res["installed"])
+        self.assertEqual("agents", entry["agent"])
+
+        proj = self.tmp / "proj"
+        proj.mkdir()
+        seen_project = []
+
+        def confirm_project(summary):
+            self.assertFalse((proj / ".agents").exists())
+            seen_project.append(list(summary["reach"]))
+            return summary["name"]
+
+        res_proj = self.install(
+            self.BASE + "clean", agent="agents", scope="project", project_dir=proj, confirm=confirm_project
+        )
+        self.assertTrue((proj / ".agents" / "skills" / "clean" / "SKILL.md").is_file())
+        self.assertIn("Antigravity", seen_project[0])
+        self.assertIn("OpenAI Codex", res_proj["reach"])
+
+    def test_agents_target_guards_and_cli(self):
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(self.BASE + "clean", agent="agents", confirm="yes")
+        self.assertFalse((self.home / ".agents").exists())
+
+        dest = self.home / ".agents" / "skills" / "clean"
+        dest.mkdir(parents=True)
+        (dest / "mine.txt").write_text("keep")
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(self.BASE + "clean", agent="agents")
+        self.assertEqual(["mine.txt"], [p.name for p in dest.iterdir()])
+        shutil.rmtree(self.home / ".agents")
+
+        real = self.tmp / "elsewhere"
+        real.mkdir()
+        (self.home / ".agents").symlink_to(real, target_is_directory=True)
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(self.BASE + "clean", agent="agents")
+        self.assertEqual([], list(real.iterdir()))
+        (self.home / ".agents").unlink()
+
+        target = "https://github.com/tools/skills/tree/main/skills/reader"
+        with self.assertRaises(install_mod.InstallRefused):
+            self.install(target, repos=TOOLS_REPO, agent="agents", approve_tools=None)
+        self.assertIn("installed", self.install(target, repos=TOOLS_REPO, agent="agents", approve_tools="Read Grep"))
+
+        for name, code in (("deep", 2), ("net", 1), ("pic", 3)):
+            with self.assertRaises(install_mod.exporter.ExportRefused, msg=name) as ctx:
+                self.install(self.BASE + name, agent="agents")
+            self.assertEqual(code, ctx.exception.code, name)
+
+        proj = self.tmp / "proj_cli"
+        proj.mkdir()
+        argv = ["install", self.BASE + "clean", "--agent", "agents", "--scope", "project", "--project-dir", str(proj)]
+        with mock.patch("sys.stdin.isatty", return_value=False):
+            code, out, err = run_cli(argv, FakeGitHub(SCAN_REPO))
+        self.assertEqual(3, code)
+        self.assertIn("OpenAI Codex", out)
+        self.assertIn("not confirmed", err)
+        code, out, _ = run_cli(argv + ["--confirm", "clean"], FakeGitHub(SCAN_REPO))
+        self.assertEqual(0, code)
+        self.assertIn("also read by: OpenAI Codex, Gemini CLI", out)
+        self.assertTrue((proj / ".agents" / "skills" / "clean" / "SKILL.md").is_file())
+
+
 def no_network(url, headers):
     raise AssertionError(f"network used in local mode: {url}")
 

@@ -1,10 +1,11 @@
-"""Install one inspected skill for Claude Code, after explicit confirmation.
+"""Install one inspected skill for Claude Code or shared .agents/skills/, after explicit confirmation.
 
     python3 -m intel install https://github.com/OWNER/REPO/tree/main/skills/NAME --scope user
-    python3 -m intel install ... --scope project --project-dir PATH
+    python3 -m intel install ... --agent agents --scope project --project-dir PATH
 
 Copies (never links) the exact inspected files into
-~/.claude/skills/<name>/ (user) or <project>/.claude/skills/<name>/ (project).
+~/.claude/skills/<name>/ or ~/.agents/skills/<name>/ (user), or
+<project>/.claude/skills/<name>/ or <project>/.agents/skills/<name>/ (project).
 Nothing is executed. Other agents that read the same folder are listed first.
 
 Rules (fail closed), on top of the export rules (no BLOCKED; NEEDS_REVIEW only
@@ -13,7 +14,7 @@ with --accept-review; no unscanned files; valid Agent Skills format):
 - declared allowed-tools must be approved by repeating them exactly
   (--approve-tools "...") — no automatic privilege grants;
 - refuses if the skill folder already exists, if any folder on the path is a
-  symlink or not a directory, or if the name is "synced" (Claude.ai sync folder);
+  symlink or not a directory, or if the name is "synced" for Claude Code;
 - files are written to a staging folder, verified (types, hashes, no extras,
   no executable bits), then moved into place and verified again.
 
@@ -36,9 +37,15 @@ from . import registry
 
 STAGING_PREFIX = ".reality-os-staging-"
 RESERVED_NAMES = {"synced"}  # ~/.claude/skills/synced/ is managed by Claude.ai sync
+_TARGET_FOLDERS = {
+    ("claude-code", "user"): "~/.claude/skills/",
+    ("claude-code", "project"): ".claude/skills/",
+    ("agents", "user"): "~/.agents/skills/",
+    ("agents", "project"): ".agents/skills/",
+}
 REACH = {
-    "user": next(r for r in inspector.REACH if r["folder"].startswith("~/.claude/")),
-    "project": next(r for r in inspector.REACH if r["folder"].startswith(".claude/")),
+    key: next(r for r in inspector.REACH if r["folder"].startswith(prefix))
+    for key, prefix in _TARGET_FOLDERS.items()
 }
 
 
@@ -46,12 +53,20 @@ class InstallRefused(exporter.ExportRefused):
     pass
 
 
-def skills_dir(scope: str, home: Path, project_dir: Path | None) -> tuple[Path, list[str]]:
-    """(anchor, components) of the Claude Code skills folder for a scope."""
+def skills_dir(
+    scope: str, home: Path, project_dir: Path | None, agent: str = "claude-code"
+) -> tuple[Path, list[str]]:
+    """(anchor, components) of the target agent's skills folder for a scope."""
+    if agent == "claude-code":
+        folder = [".claude", "skills"]
+    elif agent == "agents":
+        folder = [".agents", "skills"]
+    else:
+        raise InstallRefused(f"unknown agent: {agent!r}")
     if scope == "user":
-        return home, [".claude", "skills"]
+        return home, folder
     if scope == "project":
-        return (project_dir or Path.cwd()), [".claude", "skills"]
+        return (project_dir or Path.cwd()), folder
     raise InstallRefused(f"unknown scope: {scope!r}")
 
 
@@ -119,7 +134,7 @@ def verify_tree(root: Path, files: dict) -> None:
 def install(target: str, scope: str = "user", client=None, home: Path | None = None,
             project_dir: Path | None = None, accept_review: bool = False, confirm=None,
             approve_tools: str | None = None, now: datetime | None = None,
-            state: Path | None = None) -> dict:
+            state: Path | None = None, agent: str = "claude-code") -> dict:
     """Inspect, check every rule, ask for confirmation, then install. Returns a summary.
 
     confirm: a callable(summary: dict) -> str returning what the user typed, or a string.
@@ -128,6 +143,7 @@ def install(target: str, scope: str = "user", client=None, home: Path | None = N
     """
     if os.name == "nt":
         raise InstallRefused("install is not supported on Windows yet (see ROADMAP)")
+    anchor, parts = skills_dir(scope, home or Path.home(), project_dir, agent=agent)
     now = now or datetime.now(timezone.utc)
     state = state or registry.state_dir(home)
     try:
@@ -137,16 +153,16 @@ def install(target: str, scope: str = "user", client=None, home: Path | None = N
     raw = inspector.fetch_skill(target, client)
     report = inspector.build_report(raw, now)
     name, files = exporter.plan(raw, report, accept_review)
-    if name in RESERVED_NAMES:
+    if agent == "claude-code" and name in RESERVED_NAMES:
         raise InstallRefused(f"the name {name!r} is reserved by Claude Code; refusing to install")
     tools = report["capabilities"]["allowed_tools"]
     if tools and (approve_tools or "").strip() != tools.strip():
         raise InstallRefused(f"this skill asks for tool permissions: {tools!r}. Approve them by passing "
                              f'--approve-tools "{tools}" exactly; nothing is granted automatically.')
-    anchor, parts = skills_dir(scope, home or Path.home(), project_dir)
     summary = {"name": name, "commit": raw.commit, "verdict": report["verdict"],
+               "agent": agent,
                "destination": str(Path(os.path.abspath(anchor)).joinpath(*parts, name)),
-               "reach": REACH[scope]["agents"], "capabilities": report["capabilities"],
+               "reach": REACH[(agent, scope)]["agents"], "capabilities": report["capabilities"],
                "files": len(files), "note": report["note"]}
     typed = confirm(summary) if callable(confirm) else confirm
     if (typed or "").strip() != name:
@@ -175,7 +191,7 @@ def install(target: str, scope: str = "user", client=None, home: Path | None = N
     try:
         verify_tree(final, files)
         registry.record(state, registry.entry(
-            name=name, agent="claude-code", scope=scope, path=final, raw=raw, report=report,
+            name=name, agent=agent, scope=scope, path=final, raw=raw, report=report,
             files=files, backup_path=backup_path, key=key, now=now))
     except (InstallRefused, registry.RegistryError, OSError) as exc:
         shutil.rmtree(final)
