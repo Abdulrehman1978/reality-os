@@ -5,6 +5,14 @@ All notable changes to REALITY OS. Versions follow [Semantic Versioning](https:/
 ## [Unreleased]
 
 ### Added
+- `python3 -m intel update NAME` (#20):
+  - fetches the skill again from its recorded branch (or local folder) at one pinned commit, and inspects it with the install rules;
+  - shows a diff first: files, scripts, load-time commands, hooks, tool permissions, and the verdict before and after;
+  - typed confirmation; refused on drift; the current version keeps a verified backup for `rollback`;
+  - staged, verified and swapped in; any failure puts the old version back and leaves the record unchanged;
+  - never automatic. `--ref` follows another branch.
+- The install record now keeps the branch a skill was installed from (`source.ref`). Older records follow the repository's default branch.
+- `update`, `rollback` and `uninstall` stop if an interrupted operation left a staging folder behind, and say how to recover.
 - `python3 -m intel rollback NAME` and `python3 -m intel uninstall NAME` (#21):
   - only for skills in the install record; other folders are refused;
   - refused on drift (a file added, removed, changed or made executable), so user edits are never deleted;

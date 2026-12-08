@@ -9,6 +9,7 @@
     python3 -m intel inspect https://github.com/OWNER/REPO/tree/main/skills/NAME [--json]
     python3 -m intel export  https://github.com/OWNER/REPO/tree/main/skills/NAME [--out DIR]
     python3 -m intel install https://github.com/OWNER/REPO/tree/main/skills/NAME --scope user
+    python3 -m intel update NAME        # newer upstream version, shown as a diff, after confirmation
     python3 -m intel rollback NAME      # previous version, only if the files are unchanged
     python3 -m intel uninstall NAME     # only skills REALITY OS installed, only if unchanged
 """
@@ -230,6 +231,65 @@ def cmd_rollback(args, ask=input) -> int:
     return 0
 
 
+def _print_update(s: dict) -> None:
+    d = s.get("diff")
+    if not d:
+        return
+    print(f"Update for {s['name']} ({s['agent']}), following {s['tracking']}")
+    print(f"  in:       {s['path']}")
+    print(f"  version:  {s['from']} -> {s['to']}")
+    v = d["verdict"]
+    worse = "   << WORSE" if v["worse"] else ""
+    print(f"  verdict:  {v['before']} -> {v['after']}{worse}")
+    for kind in ("added", "removed", "modified"):
+        if d["files"][kind]:
+            print(f"  files {kind}: {', '.join(d['files'][kind])}")
+    if d["scripts"]["added"]:
+        print(f"  NEW SCRIPTS (an agent may run them): {', '.join(d['scripts']['added'])}")
+    if d["scripts"]["removed"]:
+        print(f"  scripts removed: {', '.join(d['scripts']['removed'])}")
+    for c in d["load_time_commands"]["added"]:
+        print(f"  NEW LOAD-TIME COMMAND in {c['file']}: {c['command']}")
+    for c in d["load_time_commands"]["removed"]:
+        print(f"  load-time command removed from {c['file']}: {c['command']}")
+    if d["hooks"]["before"] != d["hooks"]["after"]:
+        print(f"  hooks: {'declared' if d['hooks']['before'] else 'none'} -> "
+              f"{'DECLARED' if d['hooks']['after'] else 'none'}")
+    if d["allowed_tools"]["before"] != d["allowed_tools"]["after"]:
+        print(f"  tool permissions: {d['allowed_tools']['before'] or 'none'} -> "
+              f"{d['allowed_tools']['after'] or 'none'}")
+    if d["new_capabilities"]:
+        print("  WARNING: this update gives the skill new capabilities. Read the changed files first.")
+    print(f"  This folder is also read by: {', '.join(s['reach'])}")
+
+
+def cmd_update(args, client=None, ask=input) -> int:
+    """Update one installed skill. Exit: 0 updated or up to date, 1 needs --accept-review, 2 blocked,
+    3 refused/error."""
+    def confirm(s):
+        _print_update(s)
+        return _ask(args, ask, s["name"], "update")
+
+    try:
+        result = manage.update(args.name, path=args.path, confirm=confirm, accept_review=args.accept_review,
+                               approve_tools=args.approve_tools, ref=args.ref, client=client)
+    except exporter.ExportRefused as exc:
+        details = getattr(exc, "details", None)
+        if details:
+            _print_update(details)
+        print(f"not updated: {exc}", file=sys.stderr)
+        return exc.code
+    except OSError as exc:
+        print(f"update failed: {exc}", file=sys.stderr)
+        return 3
+    if not result["updated"]:
+        print(f"{result['name']}: {result['reason']} (following {result['tracking']}); nothing was changed")
+        return 0
+    print(f"updated {result['name']} to version {result['to']} at {result['path']}")
+    print(f"  the previous version {result['from']} is kept: python3 -m intel rollback {result['name']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     from . import __version__
     ap = argparse.ArgumentParser(prog="python3 -m intel", description=__doc__.splitlines()[0])
@@ -272,6 +332,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--approve-tools", default=None,
                    help="repeat the skill's allowed-tools exactly to approve those permissions")
     p.add_argument("--confirm", default=None, help="the skill name, to confirm without a prompt")
+    p = sub.add_parser("update", help="install the newer upstream version of a skill, after a diff and confirmation")
+    p.add_argument("name", help="the skill name")
+    p.add_argument("--path", default=None, help="the skill folder, when the name is installed in several places")
+    p.add_argument("--ref", default=None, help="branch or tag to follow instead of the recorded one")
+    p.add_argument("--accept-review", action="store_true",
+                   help="install a NEEDS_REVIEW version after you have read its Trust Report")
+    p.add_argument("--approve-tools", default=None,
+                   help="repeat the new version's allowed-tools exactly to approve those permissions")
+    p.add_argument("--confirm", default=None, help="the skill name, to confirm without a prompt")
     p = sub.add_parser("uninstall", help="remove a skill REALITY OS installed, only if it is unchanged")
     p.add_argument("name", help="the skill name")
     p.add_argument("--path", default=None, help="the skill folder, when the name is installed in several places")
@@ -295,6 +364,8 @@ def main(argv=None, client=None) -> int:
         return cmd_export(args, client)
     if args.cmd == "install":
         return cmd_install(args, client)
+    if args.cmd == "update":
+        return cmd_update(args, client)
     if args.cmd == "uninstall":
         return cmd_uninstall(args)
     if args.cmd == "rollback":

@@ -58,6 +58,18 @@ python3 -m intel install https://github.com/anthropics/skills/tree/main/skills/p
 
 Nothing is executed by REALITY OS. Claude Code (and the other agents listed) may run a skill's scripts with their own permissions.
 
+### Update
+
+```bash
+python3 -m intel update pdf
+```
+
+- Fetches the skill again from where it was installed (the same branch, or a local folder), at one pinned commit.
+- Shows what changed before anything is written: files added, removed and modified; new or removed scripts; load-time `!` commands; hooks; tool permissions; and the verdict before and after.
+- The same rules as `install`: no `BLOCKED` version, `NEEDS_REVIEW` only with `--accept-review`, tool permissions approved with `--approve-tools`, and you type the skill name to confirm.
+- Refused if you changed the installed files. The current version keeps its backup, so `rollback` restores it. A failed update leaves the old version in place.
+- Updates never run on their own. Use `--ref BRANCH` to follow another branch, or a skill installed from a fixed commit.
+
 ### Roll back or uninstall
 
 ```bash
