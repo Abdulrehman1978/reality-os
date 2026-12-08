@@ -11,6 +11,7 @@ All notable changes to REALITY OS. Versions follow [Semantic Versioning](https:/
   - refused through symlinked folders; typed confirmation; backups are kept;
   - rollback re-inspects the backup with the install rules, stages and verifies it, and undoes itself if the record cannot be saved.
 - The install record keeps the source, verdict and file hashes of earlier versions, so a rollback can check its backup.
+- `install --agent agents`: install into `.agents/skills/` (user or project scope), with the same rules as Claude Code installs; the agents that read that folder are shown first (#22, thanks @Arks-06).
 
 ## [0.1.1] — 2026-12-08
 

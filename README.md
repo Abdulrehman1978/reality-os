@@ -50,6 +50,7 @@ python3 -m intel install https://github.com/anthropics/skills/tree/main/skills/p
 ```
 
 - `--scope user` installs into `~/.claude/skills/<name>/`; `--scope project` into `<project>/.claude/skills/<name>/`.
+- `--agent agents` installs into the shared `.agents/skills/` folder instead (`~/.agents/skills/` or `<project>/.agents/skills/`), which OpenAI Codex, Gemini CLI, GitHub Copilot CLI and others read. The agents that read the folder are shown before you confirm.
 - Before anything is written, you see the destination, which other agents read that folder, and what the skill can do. You then **type the skill name** to confirm.
 - Files are **copied, never linked**, and verified after writing. An existing skill folder is never replaced, and nothing is installed through a symlinked folder.
 - Tool permissions the skill asks for (`allowed-tools`) must be approved by repeating them with `--approve-tools`.
